@@ -1,0 +1,343 @@
+<!DOCTYPE html><html class="light" lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>ANALOG SOUL | Soundscape Feed (White Edition)</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&amp;family=Space+Grotesk:wght@300;500;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "tertiary-fixed-dim": "#43d6ff",
+                        "tertiary": "#006684",
+                        "surface-container-highest": "#e5e2e1",
+                        "on-primary-fixed-variant": "#604100",
+                        "surface-container-high": "#ebe9e8",
+                        "secondary-fixed-dim": "#5d5e5e",
+                        "on-background": "#1b1b1c",
+                        "on-error": "#ffffff",
+                        "primary-fixed": "#ffdeac",
+                        "secondary-fixed": "#484949",
+                        "on-secondary-fixed-variant": "#464747",
+                        "inverse-on-surface": "#f4f0ef",
+                        "on-primary-container": "#281900",
+                        "surface": "#fcf8f7",
+                        "outline": "#817667",
+                        "on-tertiary-fixed-variant": "#004e60",
+                        "on-tertiary-container": "#001f28",
+                        "surface-container": "#f1efee",
+                        "primary-fixed-dim": "#ffba38",
+                        "on-secondary-container": "#1a1c1c",
+                        "error-container": "#ffdad6",
+                        "surface-tint": "#7e5700",
+                        "tertiary-fixed": "#b5ebff",
+                        "surface-dim": "#ded9d8",
+                        "secondary-container": "#e3e2e2",
+                        "on-surface": "#1b1b1c",
+                        "background": "#fcf8f7",
+                        "on-secondary": "#ffffff",
+                        "on-error-container": "#410002",
+                        "on-secondary-fixed": "#1a1c1c",
+                        "secondary": "#5d5e5e",
+                        "surface-container-low": "#f7f3f2",
+                        "tertiary-container": "#b5ebff",
+                        "primary": "#7e5700",
+                        "on-surface-variant": "#504537",
+                        "on-primary-fixed": "#281900",
+                        "on-primary": "#ffffff",
+                        "inverse-surface": "#303031",
+                        "inverse-primary": "#ffba38",
+                        "outline-variant": "#d3c4b1",
+                        "surface-variant": "#ede1d1",
+                        "surface-bright": "#fcf8f7",
+                        "primary-container": "#ffba38",
+                        "surface-container-lowest": "#ffffff",
+                        "on-tertiary-fixed": "#001f28",
+                        "on-tertiary": "#ffffff",
+                        "error": "#ba1a1a"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "9999px"
+                    },
+                    "fontFamily": {
+                        "headline": ["Space Grotesk"],
+                        "body": ["Inter"],
+                        "label": ["Space Grotesk"]
+                    }
+                },
+            },
+        }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .brushed-silver {
+            background: linear-gradient(135deg, #fcfcfc 0%, #e0e0e0 100%);
+            position: relative;
+        }
+        .brushed-silver::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3BaseFilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/baseFilter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+            opacity: 0.03;
+            pointer-events: none;
+        }
+        .milled-inset-light {
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.1), inset 0 -1px 0 rgba(255,255,255,0.8);
+        }
+        .recessed-button-light {
+            box-shadow: 1px 1px 2px rgba(255,255,255,0.8), inset 1px 1px 3px rgba(0,0,0,0.1);
+            background: linear-gradient(145deg, #f0f0f0, #ffffff);
+        }
+        .recessed-button-light:active {
+            box-shadow: inset 1px 1px 4px rgba(0,0,0,0.2);
+        }
+        .soft-depth-card {
+            box-shadow: 0 10px 30px rgba(0,0,0,0.05), 0 1px 3px rgba(0,0,0,0.1);
+            border: 1px solid rgba(0,0,0,0.03);
+        }
+        .led-bar {
+            background: linear-gradient(to top, rgba(255, 179, 0, 0.2) 0%, #ffb300 100%);
+            box-shadow: 0 0 8px rgba(255, 179, 0, 0.3), inset 0 1px 1px rgba(255,255,255,0.4);
+            border-radius: 1px 1px 0 0;
+        }
+        .glass-panel-light {
+            background: linear-gradient(135deg, rgba(255,255,255,0.4) 0%, rgba(255,255,255,0.1) 50%, rgba(255,255,255,0.3) 100%);
+            border: 1px solid rgba(0,0,0,0.05);
+            backdrop-filter: blur(1px);
+        }
+        .milled-display-light {
+            box-shadow: inset 0 3px 8px rgba(0,0,0,0.08), 0 1px 2px rgba(255,255,255,0.8);
+            background: #fdfcfb;
+        }
+        .active-nav-glow {
+            background: linear-gradient(135deg, rgba(255, 186, 56, 0.2) 0%, rgba(255, 186, 56, 0.05) 100%);
+            box-shadow: 0 0 15px rgba(255, 186, 56, 0.25), inset 0 1px 1px rgba(255, 255, 255, 0.8);
+            border: 1px solid rgba(255, 186, 56, 0.3);
+        }
+        .tactile-btn-small {
+            box-shadow: 0 1px 2px rgba(0,0,0,0.1), inset 0 1px 0 rgba(255,255,255,1);
+            background: linear-gradient(180deg, #ffffff 0%, #f0f0f0 100%);
+        }
+        .tactile-btn-small:active {
+            box-shadow: inset 0 1px 2px rgba(0,0,0,0.1);
+            transform: translateY(0.5px);
+        }
+    </style>
+</head>
+<body class="bg-surface text-on-surface font-body selection:bg-primary selection:text-on-primary min-h-screen brushed-silver">
+<!-- TopAppBar -->
+<header class="w-full top-0 sticky z-50 bg-white/80 backdrop-blur-md border-b border-black/5 flex justify-between items-center px-6 py-4">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary" data-icon="settings_input_component" style="">settings_input_component</span>
+<h1 class="text-xl font-bold text-on-surface drop-shadow-sm font-['Space_Grotesk'] tracking-tighter uppercase" style="">ANALOG SOUL</h1>
+</div>
+<div class="flex items-center gap-4">
+<button class="active:scale-95 transition-all duration-150 p-2 hover:bg-black/5 rounded-full" style="">
+<span class="material-symbols-outlined text-outline hover:text-primary transition-colors duration-300" data-icon="settings" style="">settings</span>
+</button>
+</div>
+</header>
+<main class="max-w-2xl mx-auto px-4 pt-8 pb-40 space-y-8">
+<!-- Feed Header Section -->
+<section class="flex justify-between items-end mb-12">
+<div>
+<p class="font-label text-xs uppercase tracking-[0.2em] text-on-surface-variant mb-1" style="">Signal Processing</p>
+<h2 class="font-headline text-3xl font-bold text-on-surface" style="">LIVE FEED</h2>
+</div>
+<div class="flex gap-2">
+<div class="h-10 w-24 bg-white milled-inset-light rounded flex items-center justify-center gap-2 border border-black/5">
+<div class="w-2 h-2 rounded-full bg-primary animate-pulse"></div>
+<span class="font-label text-[10px] text-primary font-bold" style="">MASTER ON</span>
+</div>
+</div>
+</section>
+<!-- Soundscape Post Card 1 -->
+<article class="relative bg-white rounded-xl p-6 soft-depth-card overflow-hidden">
+<!-- Card Header -->
+<div class="flex items-start justify-between mb-4">
+<div class="flex gap-4">
+<div class="w-12 h-12 rounded-full overflow-hidden border-2 border-surface-variant bg-surface-container-highest">
+<img alt="Producer" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDXX5ym3EFW4YtGiKgZOEqnxIN81EBIOyYj9-QKqRBorRjp_y6fezFr6dxNfCRhenf0Qfy4o-UR59fc_I5ody0mlgF9G8kHF7wHXVmVwnsJ4fHBgn9BwrIxMl-6RrzvLQwcexhak81EN3hLt-b4aEYy1s43WrDCzxWwm4-xTOBehyZffJ-XUw5JD9jD96jpHkW2kRLkrobKVXyR-TlpH-w7M8KYD686xM_Hx3ZBdMH-8xb9MBMJLHB2GVcdI5U_rng4fUbKL5KZY0k" style="">
+</div>
+<div class="flex flex-col gap-1">
+<div class="flex items-center gap-2">
+<h3 class="font-headline font-bold text-on-surface tracking-tight" style="">@valv_state</h3>
+<button class="tactile-btn-small px-2 py-0.5 rounded border border-black/10 text-[9px] font-bold uppercase tracking-wider text-outline hover:text-primary transition-colors" style="">Follow</button>
+</div>
+<p class="font-label text-[10px] text-on-surface-variant" style="">2m ago • Studio A</p>
+</div>
+</div>
+<div class="flex flex-col items-end">
+<span class="font-label text-[10px] uppercase text-primary font-bold" style=""><br></span>
+<span class="font-label text-[10px] text-on-surface-variant" style="">0:42s</span>
+</div>
+</div>
+<!-- Text Content -->
+<p class="text-sm text-on-surface mb-6 leading-relaxed" style="">Testing the new tube preamp saturation on the vocal chain. Notice the warmth in the mids.</p>
+<!-- The Visualizer (No defined box) -->
+<div class="relative w-full h-24 mb-6 flex items-center overflow-hidden">
+<div class="flex items-end gap-[3px] w-full h-12 relative z-0 opacity-80">
+<!-- LED Bars -->
+<div class="w-1.5 led-bar h-[30%] opacity-30"></div>
+<div class="w-1.5 led-bar h-[45%] opacity-40"></div>
+<div class="w-1.5 led-bar h-[60%]"></div>
+<div class="w-1.5 led-bar h-[85%]"></div>
+<div class="w-1.5 led-bar h-[55%] opacity-60"></div>
+<div class="w-1.5 led-bar h-[40%] opacity-40"></div>
+<div class="w-1.5 led-bar h-[70%]"></div>
+<div class="w-1.5 led-bar h-[95%]"></div>
+<div class="w-1.5 led-bar h-[65%]"></div>
+<div class="w-1.5 led-bar h-[45%] opacity-50"></div>
+<div class="w-1.5 led-bar h-[25%] opacity-30"></div>
+<div class="w-1.5 led-bar h-[60%]"></div>
+<div class="w-1.5 led-bar h-[80%]"></div>
+<div class="w-1.5 led-bar h-[40%] opacity-40"></div>
+<div class="w-1.5 led-bar h-[50%] opacity-50"></div>
+<div class="w-1.5 led-bar h-[90%]"></div>
+<div class="w-1.5 led-bar h-[75%]"></div>
+<div class="w-1.5 led-bar h-[35%] opacity-30"></div>
+<div class="w-1.5 led-bar h-[55%] opacity-60"></div>
+<div class="w-1.5 led-bar h-[85%]"></div>
+<div class="w-1.5 led-bar h-[45%] opacity-40"></div>
+<div class="w-1.5 led-bar h-[30%] opacity-30"></div>
+<div class="w-1.5 led-bar h-[70%]"></div>
+<div class="w-1.5 led-bar h-[95%]"></div>
+<div class="w-1.5 led-bar h-[65%]"></div>
+<div class="w-1.5 led-bar h-[15%] opacity-20"></div>
+</div>
+<div class="absolute right-0 top-0 z-20">
+<span class="font-headline text-[9px] text-primary/40 tracking-[0.3em] font-bold" style="">ANALOG SIGNAL</span>
+</div>
+</div>
+<!-- Controls (Recessed Light Metallic) -->
+<div class="flex items-center justify-between">
+<div class="flex gap-3">
+<button class="w-10 h-10 rounded-full recessed-button-light flex items-center justify-center active:scale-90 transition-all" style="">
+<span class="material-symbols-outlined text-outline text-sm" data-icon="favorite" style="">favorite</span>
+</button>
+<button class="w-10 h-10 rounded-full recessed-button-light flex items-center justify-center active:scale-90 transition-all" style="">
+<span class="material-symbols-outlined text-outline text-sm" data-icon="sync" style="">sync</span>
+</button>
+<button class="w-10 h-10 rounded-full recessed-button-light flex items-center justify-center active:scale-90 transition-all" style="">
+<span class="material-symbols-outlined text-outline text-sm" data-icon="chat_bubble" style="">chat_bubble</span>
+</button>
+</div>
+<button class="flex items-center gap-2 px-4 py-2 rounded-full bg-primary-container text-on-primary-container font-label font-bold text-xs shadow-sm hover:brightness-105 active:scale-95 transition-all" style="">
+<span class="material-symbols-outlined text-xs" data-icon="play_arrow" style="font-variation-settings: &quot;FILL&quot; 1;">play_arrow</span>
+                LISTEN
+            </button>
+</div>
+</article>
+<!-- Soundscape Post Card 2 -->
+<article class="relative bg-white/90 rounded-xl p-6 soft-depth-card overflow-hidden">
+<div class="flex items-start justify-between mb-4">
+<div class="flex gap-4">
+<div class="w-12 h-12 rounded-full overflow-hidden border-2 border-surface-variant bg-surface-container-highest">
+<img alt="Microphone" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAXtQRmvSv6WOs28YQihMR7ozuhnxYRixtyI3bvBDuz2ihU6Hizxn-5zW8Wh0xvZM56qt8g4V15sa8kpUwGV9Xx8oMvYEF5Xqhc6znHHnMJwemT3PaQvGDMoBQpr1dNTV-KNZ50sWZxjHqSPJXhziI2F2VbMhdWCWHB0AIt1CcMzeF382bsvaaylDgPnYYfJ2FYJXH2fNNgj9JYlvgH5YGfyLy3JUOYCxwchmufsE8KE7OBvRu3PkSUnPd71jcZasQ2iMQkxBV343M" style="">
+</div>
+<div class="flex flex-col gap-1">
+<div class="flex items-center gap-2">
+<h3 class="font-headline font-bold text-on-surface tracking-tight" style="">@analog_junkie</h3>
+<button class="tactile-btn-small px-2 py-0.5 rounded border border-black/10 text-[9px] font-bold uppercase tracking-wider text-outline hover:text-primary transition-colors" style="">Follow</button>
+</div>
+<p class="font-label text-[10px] text-on-surface-variant" style="">15m ago • Field Recording</p>
+</div>
+</div>
+<div class="flex flex-col items-end">
+<span class="font-label text-[10px] uppercase text-primary font-bold" style=""><br></span>
+<span class="font-label text-[10px] text-on-surface-variant" style="">0:18s</span>
+</div>
+</div>
+<p class="text-sm text-on-surface mb-6 leading-relaxed" style="">Rain hitting the tin roof of an abandoned hangar. Pure ASMR.</p>
+<div class="relative w-full h-24 mb-6 flex items-center overflow-hidden">
+<div class="flex items-end gap-[2px] w-full h-12 relative z-0 opacity-80">
+<div class="w-1 led-bar h-[10%] opacity-20"></div>
+<div class="w-1 led-bar h-[15%] opacity-20"></div>
+<div class="w-1 led-bar h-[20%] opacity-30"></div>
+<div class="w-1 led-bar h-[40%] opacity-40"></div>
+<div class="w-1 led-bar h-[35%] opacity-40"></div>
+<div class="w-1 led-bar h-[60%]"></div>
+<div class="w-1 led-bar h-[50%]"></div>
+<div class="w-1 led-bar h-[75%]"></div>
+<div class="w-1 led-bar h-[85%]"></div>
+<div class="w-1 led-bar h-[40%] opacity-40"></div>
+<div class="w-1 led-bar h-[25%] opacity-30"></div>
+<div class="w-1 led-bar h-[45%] opacity-40"></div>
+<div class="w-1 led-bar h-[30%] opacity-30"></div>
+<div class="w-1 led-bar h-[55%]"></div>
+<div class="w-1 led-bar h-[15%] opacity-20"></div>
+<div class="w-1 led-bar h-[20%] opacity-20"></div>
+<div class="w-1 led-bar h-[40%] opacity-40"></div>
+<div class="w-1 led-bar h-[80%]"></div>
+<div class="w-1 led-bar h-[95%]"></div>
+<div class="w-1 led-bar h-[65%]"></div>
+<div class="w-1 led-bar h-[45%] opacity-40"></div>
+<div class="w-1 led-bar h-[25%] opacity-30"></div>
+<div class="w-1 led-bar h-[55%]"></div>
+<div class="w-1 led-bar h-[20%] opacity-20"></div>
+<div class="w-1 led-bar h-[35%] opacity-40"></div>
+<div class="w-1 led-bar h-[60%]"></div>
+<div class="w-1 led-bar h-[40%] opacity-40"></div>
+<div class="w-1 led-bar h-[30%] opacity-30"></div>
+<div class="w-1 led-bar h-[50%]"></div>
+<div class="w-1 led-bar h-[15%] opacity-20"></div>
+</div>
+<div class="absolute right-0 top-0 z-20">
+<span class="font-headline text-[9px] text-primary/30 tracking-[0.3em]" style="">FIELD MONITOR</span>
+</div>
+</div>
+<div class="flex items-center justify-between">
+<div class="flex gap-3">
+<button class="w-10 h-10 rounded-full recessed-button-light flex items-center justify-center active:scale-90 transition-all" style="">
+<span class="material-symbols-outlined text-outline text-sm" data-icon="favorite" style="">favorite</span>
+</button>
+<button class="w-10 h-10 rounded-full recessed-button-light flex items-center justify-center active:scale-90 transition-all" style="">
+<span class="material-symbols-outlined text-outline text-sm" data-icon="sync" style="">sync</span>
+</button>
+<button class="w-10 h-10 rounded-full recessed-button-light flex items-center justify-center active:scale-90 transition-all" style="">
+<span class="material-symbols-outlined text-outline text-sm" data-icon="chat_bubble" style="">chat_bubble</span>
+</button>
+</div>
+<button class="flex items-center gap-2 px-4 py-2 rounded-full bg-secondary-container text-on-secondary-container font-label font-bold text-xs border border-black/5 shadow-sm active:scale-95 transition-all" style="">
+<span class="material-symbols-outlined text-xs" data-icon="play_arrow" style="">play_arrow</span>
+                LISTEN
+            </button>
+</div>
+</article>
+</main>
+<!-- BottomNavBar (Amber Theme) -->
+<nav class="fixed bottom-8 left-1/2 -translate-x-1/2 z-50 flex items-center justify-between w-[92%] max-w-md h-16 px-6 bg-white/90 rounded-full border border-black/10 shadow-[0_15px_35px_rgba(0,0,0,0.1)] backdrop-blur-xl">
+<a class="flex flex-col items-center justify-center text-primary px-5 py-1.5 rounded-full transition-all duration-300 active-nav-glow" href="#" style="">
+<span class="material-symbols-outlined text-[24px]" data-icon="graphic_eq" style="">graphic_eq</span>
+<span class="font-['Space_Grotesk'] text-[10px] uppercase font-bold" style="">Feed</span>
+</a>
+<a class="flex flex-col items-center justify-center text-outline hover:text-primary transition-all" href="#" style="">
+<span class="material-symbols-outlined text-[24px]" data-icon="album" style="">album</span>
+<span class="font-['Space_Grotesk'] text-[10px] uppercase font-bold" style="">Library</span>
+</a>
+<!-- Integrated Record Button -->
+<a class="flex flex-col items-center justify-center text-outline hover:text-primary transition-all group" href="#" style="">
+<div class="relative flex flex-col items-center">
+<span class="material-symbols-outlined text-[24px] group-hover:scale-110 transition-transform" data-icon="fiber_manual_record" style="font-variation-settings: &quot;FILL&quot; 1;">fiber_manual_record</span>
+<span class="font-['Space_Grotesk'] text-[10px] uppercase font-bold" style="">Record</span>
+</div>
+</a>
+<a class="flex flex-col items-center justify-center text-outline hover:text-primary transition-all" href="#" style="">
+<span class="material-symbols-outlined text-[24px]" data-icon="search" style="">search</span>
+<span class="font-['Space_Grotesk'] text-[10px] uppercase font-bold" style="">Search</span>
+</a>
+<a class="flex flex-col items-center justify-center text-outline hover:text-primary transition-all" href="#" style="">
+<span class="material-symbols-outlined text-[24px]" data-icon="person" style="">person</span>
+<span class="font-['Space_Grotesk'] text-[10px] uppercase font-bold" style="">Profile</span>
+</a>
+</nav>
+</body></html>
