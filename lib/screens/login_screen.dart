@@ -298,7 +298,7 @@ class _LoginScreenState extends State<LoginScreen> {
           child: Text(
             'Sign Up',
             style: GoogleFonts.spaceGrotesk(
-              fontSize: 14,
+              fontSize: 13,
               fontWeight: FontWeight.bold,
               color: _colors.primary,
             ),

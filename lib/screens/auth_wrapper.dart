@@ -33,7 +33,7 @@ class _AuthWrapperState extends State<AuthWrapper> {
         }
 
         return AnimatedSwitcher(
-          duration: const Duration(milliseconds: 300),
+          duration: const Duration(milliseconds: 600),
           child: _currentIndex == 0
               ? LoginScreen(
                   key: const ValueKey('login'),
@@ -48,7 +48,7 @@ class _AuthWrapperState extends State<AuthWrapper> {
       },
     );
   }
-
+  
   Widget _buildLoadingScreen() {
     final colors = ThemeColorsProvider.of(context);
     return Scaffold(

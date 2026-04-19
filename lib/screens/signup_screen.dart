@@ -354,7 +354,7 @@ class _SignupScreenState extends State<SignupScreen> {
       },
     );
   }
-
+  
   Widget _buildLoginLink() {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,

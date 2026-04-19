@@ -212,6 +212,17 @@ class _AnalogPostCardState extends State<AnalogPostCard> {
                 color: _c.onSurfaceVariant,
               ),
             ),
+            // if (widget.onMoreTap != null) ...[
+            //   const SizedBox(height: 6),
+            //   GestureDetector(
+            //     onTap: widget.onMoreTap,
+            //     child: Icon(
+            //       Icons.more_horiz,
+            //       color: _c.onSurfaceVariant,
+            //       size: 18,
+            //     ),
+            //   ),
+            // ],
           ],
         ),
       ],
@@ -232,9 +243,9 @@ class _AnalogPostCardState extends State<AnalogPostCard> {
           ),
           Positioned(
             right: 0,
-            top: 0,
+            bottom: 0,
             child: Text(
-              widget.visualizerLabel ?? 'ANALOG SIGNAL',
+              widget.visualizerLabel ?? '',
               style: GoogleFonts.spaceGrotesk(
                 fontSize: 9,
                 color: _c.primary.withAlpha(102),
@@ -271,6 +282,11 @@ class _AnalogPostCardState extends State<AnalogPostCard> {
               color: _c.outline,
               onTap: widget.onCommentTap,
             ),
+            const SizedBox(width: 12),
+            _RecessedActionButton(
+              icon: Icons.more_horiz, 
+              color: _c.outline,
+              onTap: widget.onMoreTap,)
           ],
         ),
         GestureDetector(

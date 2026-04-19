@@ -13,6 +13,9 @@ class DiscoverScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = _c(context);
+    final trendingPosts = _trendingPosts(colors);
+    final recentPosts = _recentPosts();
+    final categories = _categories(colors);
     return Scaffold(
       backgroundColor: colors.surface,
       body: SafeArea(
@@ -34,11 +37,10 @@ class DiscoverScreen extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               sliver: SliverList(
                 delegate: SliverChildBuilderDelegate(
-                  (context, index) => _buildTrendingCard(
-                    _trendingPosts(context)[index],
-                    context,
+                  (context, index) => RepaintBoundary(
+                    child: _buildTrendingCard(trendingPosts[index], context),
                   ),
-                  childCount: _trendingPosts(context).length,
+                  childCount: trendingPosts.length,
                 ),
               ),
             ),
@@ -51,7 +53,7 @@ class DiscoverScreen extends StatelessWidget {
                     const SizedBox(height: 16),
                     _buildSectionTitle('Discover Categories', context),
                     const SizedBox(height: 12),
-                    _buildCategories(context),
+                    _buildCategories(categories, context),
                     const SizedBox(height: 16),
                     _buildSectionTitle('Recent Activity', context),
                     const SizedBox(height: 12),
@@ -62,25 +64,25 @@ class DiscoverScreen extends StatelessWidget {
             SliverPadding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               sliver: SliverList(
-                delegate: SliverChildBuilderDelegate(
-                  (context, index) => VoicePostCard(
-                    username: _recentPosts(context)[index]['username']!,
-                    handle: _recentPosts(context)[index]['handle']!,
-                    timeAgo: _recentPosts(context)[index]['time']!,
-                    content: _recentPosts(context)[index]['content'],
-                    waveformAmplitudes: _recentPosts(
-                      context,
-                    )[index]['waveform'],
-                    commentCount: _recentPosts(context)[index]['comments'],
-                    retapeCount: _recentPosts(context)[index]['retapes'],
-                    likeCount: _recentPosts(context)[index]['likes'],
-                    onPlayTap: () {},
-                    onCommentTap: () {},
-                    onRetapeTap: () {},
-                    onLikeTap: () {},
-                  ),
-                  childCount: _recentPosts(context).length,
-                ),
+                delegate: SliverChildBuilderDelegate((context, index) {
+                  final post = recentPosts[index];
+                  return RepaintBoundary(
+                    child: VoicePostCard(
+                      username: post['username']!,
+                      handle: post['handle']!,
+                      timeAgo: post['time']!,
+                      content: post['content'],
+                      waveformAmplitudes: post['waveform'],
+                      commentCount: post['comments'],
+                      retapeCount: post['retapes'],
+                      likeCount: post['likes'],
+                      onPlayTap: () {},
+                      onCommentTap: () {},
+                      onRetapeTap: () {},
+                      onLikeTap: () {},
+                    ),
+                  );
+                }, childCount: recentPosts.length),
               ),
             ),
             const SliverToBoxAdapter(child: SizedBox(height: 100)),
@@ -225,13 +227,16 @@ class DiscoverScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildCategories(BuildContext context) {
+  Widget _buildCategories(
+    List<Map<String, dynamic>> categories,
+    BuildContext context,
+  ) {
     return Wrap(
       spacing: 8,
       runSpacing: 8,
-      children: _categories(
-        context,
-      ).map((cat) => _buildCategoryChip(cat, context)).toList(),
+      children: categories
+          .map((cat) => _buildCategoryChip(cat, context))
+          .toList(),
     );
   }
 
@@ -277,8 +282,7 @@ class DiscoverScreen extends StatelessWidget {
     );
   }
 
-  List<Map<String, dynamic>> _trendingPosts(BuildContext context) {
-    final colors = _c(context);
+  List<Map<String, dynamic>> _trendingPosts(ThemeColors colors) {
     return [
       {
         'username': 'Tube_Amplifier',
@@ -342,7 +346,7 @@ class DiscoverScreen extends StatelessWidget {
     ];
   }
 
-  List<Map<String, dynamic>> _recentPosts(BuildContext context) {
+  List<Map<String, dynamic>> _recentPosts() {
     return [
       {
         'username': 'Synth_Pioneer',
@@ -369,8 +373,7 @@ class DiscoverScreen extends StatelessWidget {
     ];
   }
 
-  List<Map<String, dynamic>> _categories(BuildContext context) {
-    final colors = _c(context);
+  List<Map<String, dynamic>> _categories(ThemeColors colors) {
     return [
       {'label': 'Vintage Gear', 'icon': Icons.radio, 'color': colors.primary},
       {'label': 'Recording', 'icon': Icons.mic, 'color': colors.secondary},

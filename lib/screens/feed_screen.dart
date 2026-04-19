@@ -24,16 +24,9 @@ class _FeedScreenState extends State<FeedScreen> {
   ThemeColors get _c => ThemeColorsProvider.of(context);
 
   void _navigateToRecord() {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (context) => RecordScreen(
-          onBack: () => setState(() => _activeNavItem = AnalogNavItem.feed),
-          onComplete: () {
-            setState(() => _activeNavItem = AnalogNavItem.feed);
-          },
-        ),
-      ),
-    );
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (context) => const RecordScreen()));
   }
 
   void _navigateToProfile() {
@@ -50,11 +43,12 @@ class _FeedScreenState extends State<FeedScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final pages = _buildPages();
     return Scaffold(
       backgroundColor: _c.surface,
       body: Stack(
         children: [
-          _buildBody(),
+          IndexedStack(index: _activeNavItem.index, children: pages),
           Positioned(
             top: 0,
             left: 0,
@@ -84,19 +78,14 @@ class _FeedScreenState extends State<FeedScreen> {
     );
   }
 
-  Widget _buildBody() {
-    switch (_activeNavItem) {
-      case AnalogNavItem.feed:
-        return _buildFeedContent();
-      case AnalogNavItem.library:
-        return const TapesScreen();
-      case AnalogNavItem.search:
-        return const DiscoverScreen();
-      case AnalogNavItem.profile:
-        return _buildProfileTab();
-      case AnalogNavItem.record:
-        return _buildFeedContent();
-    }
+  List<Widget> _buildPages() {
+    return [
+      _buildFeedContent(),
+      const TapesScreen(),
+      const SizedBox.shrink(),
+      const DiscoverScreen(),
+      _buildProfileTab(),
+    ];
   }
 
   Widget _buildProfileTab() {
@@ -258,18 +247,20 @@ class _FeedScreenState extends State<FeedScreen> {
 
   Widget _buildFeedContent() {
     return SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const SizedBox(height: 88),
-            _buildFeedHeader(),
-            const SizedBox(height: 32),
-            _buildFeed(),
-            const SizedBox(height: 80),
-          ],
-        ),
+      child: CustomScrollView(
+        slivers: [
+          const SliverToBoxAdapter(child: SizedBox(height: 88)),
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            sliver: SliverToBoxAdapter(child: _buildFeedHeader()),
+          ),
+          const SliverToBoxAdapter(child: SizedBox(height: 32)),
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            sliver: _buildFeed(),
+          ),
+          const SliverToBoxAdapter(child: SizedBox(height: 80)),
+        ],
       ),
     );
   }
@@ -350,112 +341,179 @@ class _FeedScreenState extends State<FeedScreen> {
   }
 
   Widget _buildFeed() {
-    return Column(
-      children: [
-        AnalogPostCard(
-          username: '@valv_state',
-          handle: 'valv_state',
-          timeAgo: '2m',
-          location: 'Studio A',
-          content:
-              'Testing the new tube preamp saturation on the vocal chain. Notice the warmth in the mids.',
-          waveformAmplitudes: const [
-            0.3,
-            0.45,
-            0.6,
-            0.85,
-            0.55,
-            0.4,
-            0.7,
-            0.95,
-            0.65,
-            0.45,
-            0.25,
-            0.6,
-            0.8,
-            0.4,
-            0.5,
-            0.9,
-            0.75,
-            0.35,
-            0.55,
-            0.85,
-            0.45,
-            0.3,
-            0.7,
-            0.95,
-            0.65,
-            0.15,
-          ],
-          visualizerLabel: 'ANALOG SIGNAL',
-          duration: 42,
-          commentCount: 24,
-          retapeCount: 12,
-          likeCount: 1200,
-          showFollow: true,
-          onCommentTap: () => _showSnackBar('Open comments'),
-          onRetapeTap: () => _showSnackBar('Re-taped!'),
-          onLikeTap: () => _showSnackBar('Liked!'),
-          onShareTap: () => _showShareSheet(),
-          onPlayTap: () => _showSnackBar('Playing audio...'),
-          onProfileTap: () => _navigateToUserProfile('valv_state'),
-          onFollowTap: () => _showSnackBar('Following @valv_state'),
-          onMoreTap: () => _showPostOptions(),
-        ),
-        AnalogPostCard(
-          username: '@analog_junkie',
-          handle: 'analog_junkie',
-          timeAgo: '15m',
-          location: 'Field Recording',
-          content:
-              'Rain hitting the tin roof of an abandoned hangar. Pure ASMR.',
-          waveformAmplitudes: const [
-            0.1,
-            0.15,
-            0.2,
-            0.4,
-            0.35,
-            0.6,
-            0.5,
-            0.75,
-            0.85,
-            0.4,
-            0.25,
-            0.45,
-            0.3,
-            0.55,
-            0.15,
-            0.2,
-            0.4,
-            0.8,
-            0.95,
-            0.65,
-            0.45,
-            0.25,
-            0.55,
-            0.2,
-            0.35,
-            0.6,
-            0.4,
-            0.3,
-            0.5,
-            0.15,
-          ],
-          visualizerLabel: 'FIELD MONITOR',
-          duration: 18,
-          commentCount: 8,
-          retapeCount: 3,
-          likeCount: 450,
-          showFollow: false,
-          onCommentTap: () => _showSnackBar('Open comments'),
-          onRetapeTap: () => _showSnackBar('Re-taped!'),
-          onLikeTap: () => _showSnackBar('Liked!'),
-          onShareTap: () => _showShareSheet(),
-          onPlayTap: () => _showSnackBar('Playing audio...'),
-          onProfileTap: () => _navigateToUserProfile('analog_junkie'),
-          onMoreTap: () => _showPostOptions(),
-        ),
-      ],
+    final posts = [
+      _FeedPostData(
+        username: '@valv_state',
+        handle: 'valv_state',
+        timeAgo: '2m',
+        location: 'Studio A',
+        content:
+            'Testing the new tube preamp saturation on the vocal chain. Notice the warmth in the mids.',
+        waveformAmplitudes: const [
+          0.3,
+          0.45,
+          0.6,
+          0.85,
+          0.55,
+          0.4,
+          0.7,
+          0.95,
+          0.65,
+          0.45,
+          0.25,
+          0.6,
+          0.8,
+          0.4,
+          0.5,
+          0.9,
+          0.75,
+          0.35,
+          0.55,
+          0.85,
+          0.45,
+          0.3,
+          0.7,
+          0.95,
+          0.65,
+          0.15,
+        ],
+        visualizerLabel: 'asdasd',
+        duration: 42,
+        commentCount: 24,
+        retapeCount: 12,
+        likeCount: 1200,
+        showFollow: true,
+        onCommentTap: () => _showSnackBar('Open comments'),
+        onRetapeTap: () => _showSnackBar('Re-taped!'),
+        onLikeTap: () => _showSnackBar('Liked!'),
+        onShareTap: () => _showShareSheet(),
+        onPlayTap: () => _showSnackBar('Playing audio...'),
+        onProfileTap: () => _navigateToUserProfile('valv_state'),
+        onFollowTap: () => _showSnackBar('Following @valv_state'),
+        onMoreTap: () => _showPostOptions(),
+      ),
+      _FeedPostData(
+        username: '@analog_junkie',
+        handle: 'analog_junkie',
+        timeAgo: '15m',
+        location: 'Field Recording',
+        content: 'Rain hitting the tin roof of an abandoned hangar. Pure ASMR.',
+        waveformAmplitudes: const [
+          0.1,
+          0.15,
+          0.2,
+          0.4,
+          0.35,
+          0.6,
+          0.5,
+          0.75,
+          0.85,
+          0.4,
+          0.25,
+          0.45,
+          0.3,
+          0.55,
+          0.15,
+          0.2,
+          0.4,
+          0.8,
+          0.95,
+          0.65,
+          0.45,
+          0.25,
+          0.55,
+          0.2,
+          0.35,
+          0.6,
+          0.4,
+          0.3,
+          0.5,
+          0.15,
+        ],
+        visualizerLabel: 'FIELD MONITOR',
+        duration: 18,
+        commentCount: 8,
+        retapeCount: 3,
+        likeCount: 450,
+        showFollow: false,
+        onCommentTap: () => _showSnackBar('Open comments'),
+        onRetapeTap: () => _showSnackBar('Re-taped!'),
+        onLikeTap: () => _showSnackBar('Liked!'),
+        onShareTap: () => _showShareSheet(),
+        onPlayTap: () => _showSnackBar('Playing audio...'),
+        onProfileTap: () => _navigateToUserProfile('analog_junkie'),
+        onMoreTap: () => _showPostOptions(),
+      ),
+      _FeedPostData(
+        username: 'username',
+        handle: 'handle',
+        timeAgo: '20m',
+        content: 'hello world',
+        waveformAmplitudes: const [
+          0.1,
+          0.15,
+          0.2,
+          0.4,
+          0.35,
+          0.6,
+          0.5,
+          0.75,
+          0.85,
+          0.4,
+          0.25,
+          0.45,
+          0.3,
+          0.55,
+          0.15,
+          0.2,
+          0.4,
+          0.8,
+          0.95,
+          0.65,
+          0.45,
+          0.25,
+          0.55,
+          0.2,
+          0.35,
+          0.6,
+          0.4,
+          0.3,
+          0.5,
+          0.15,
+        ],
+      ),
+    ];
+
+    return SliverList.separated(
+      itemCount: posts.length,
+      itemBuilder: (context, index) {
+        final post = posts[index];
+        return RepaintBoundary(
+          child: AnalogPostCard(
+            username: post.username,
+            handle: post.handle,
+            timeAgo: post.timeAgo,
+            location: post.location,
+            content: post.content,
+            waveformAmplitudes: post.waveformAmplitudes,
+            visualizerLabel: post.visualizerLabel,
+            duration: post.duration,
+            commentCount: post.commentCount,
+            retapeCount: post.retapeCount,
+            likeCount: post.likeCount,
+            showFollow: post.showFollow,
+            onCommentTap: post.onCommentTap,
+            onRetapeTap: post.onRetapeTap,
+            onLikeTap: post.onLikeTap,
+            onShareTap: post.onShareTap,
+            onPlayTap: post.onPlayTap,
+            onProfileTap: post.onProfileTap,
+            onFollowTap: post.onFollowTap,
+            onMoreTap: post.onMoreTap,
+          ),
+        );
+      },
+      separatorBuilder: (context, index) => const SizedBox(height: 12),
     );
   }
 
@@ -548,6 +606,52 @@ class _FeedScreenState extends State<FeedScreen> {
   void _navigateToUserProfile(String handle) {
     _showSnackBar('Viewing @$handle profile...');
   }
+}
+
+class _FeedPostData {
+  final String username;
+  final String handle;
+  final String timeAgo;
+  final String? location;
+  final String? content;
+  final List<double> waveformAmplitudes;
+  final String? visualizerLabel;
+  final int duration;
+  final int commentCount;
+  final int retapeCount;
+  final int likeCount;
+  final bool showFollow;
+  final VoidCallback? onPlayTap;
+  final VoidCallback? onCommentTap;
+  final VoidCallback? onRetapeTap;
+  final VoidCallback? onLikeTap;
+  final VoidCallback? onShareTap;
+  final VoidCallback? onProfileTap;
+  final VoidCallback? onFollowTap;
+  final VoidCallback? onMoreTap;
+
+  _FeedPostData({
+    required this.username,
+    required this.handle,
+    required this.timeAgo,
+    this.location,
+    this.content,
+    required this.waveformAmplitudes,
+    this.visualizerLabel,
+    this.duration = 42,
+    this.commentCount = 0,
+    this.retapeCount = 0,
+    this.likeCount = 0,
+    this.showFollow = false,
+    this.onPlayTap,
+    this.onCommentTap,
+    this.onRetapeTap,
+    this.onLikeTap,
+    this.onShareTap,
+    this.onProfileTap,
+    this.onFollowTap,
+    this.onMoreTap,
+  });
 }
 
 class _HighlightItem extends StatelessWidget {

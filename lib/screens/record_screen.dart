@@ -4,7 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:permission_handler/permission_handler.dart';
 import '../theme/app_theme_provider.dart';
 import '../services/audio_recorder_service.dart';
-import '../widgets/waveform_visualizer.dart';
+import '../services/audio_storage_service.dart';
 import 'settings_screen.dart';
 
 class RecordScreen extends StatefulWidget {
@@ -30,6 +30,7 @@ class _RecordScreenState extends State<RecordScreen>
   bool _isRecording = false;
   bool _isPaused = false;
   bool _hasPermission = false;
+  bool _isUploading = false;
   int _recordingSeconds = 0;
   Timer? _timer;
   String? _savedRecordingPath;
@@ -188,9 +189,50 @@ class _RecordScreenState extends State<RecordScreen>
     return '${minutes.toString().padLeft(2, '0')}:${secs.toString().padLeft(2, '0')}';
   }
 
-  void _postTape() {
-    widget.onComplete?.call();
-    Navigator.of(context).pop();
+  Future<void> _postTape() async {
+    if (_isUploading) return;
+
+    setState(() => _isUploading = true);
+
+    try {
+      if (_isRecording) {
+        await _stopRecording();
+      }
+
+      final path = _savedRecordingPath;
+      if (path == null) {
+        throw StateError('No recording available to upload.');
+      }
+
+      final upload = await AudioStorageService().uploadRecording(
+        localFilePath: path,
+        durationSeconds: _recordingSeconds,
+      );
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Uploaded successfully: ${upload.storagePath}'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+
+      widget.onComplete?.call();
+      Navigator.of(context).pop(upload.downloadUrl);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Upload failed: $e'),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: _c.error,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isUploading = false);
+      }
+    }
   }
 
   @override
@@ -212,40 +254,13 @@ class _RecordScreenState extends State<RecordScreen>
           },
         ),
         title: Text(
-          _isRecording
-              ? 'Recording...'
-              : (_savedRecordingPath != null ? 'Preview' : 'New Tape'),
+          _isRecording ? 'Recording...' : 'New Post',
           style: GoogleFonts.spaceGrotesk(
             color: _c.onSurface,
             fontSize: 18,
             fontWeight: FontWeight.w600,
           ),
         ),
-        centerTitle: true,
-        actions: [
-          if (_isRecording && !_isPaused)
-            TextButton(
-              onPressed: _pauseRecording,
-              child: Text(
-                'Pause',
-                style: GoogleFonts.spaceGrotesk(
-                  color: _c.tertiary,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            )
-          else if (_isRecording && _isPaused)
-            TextButton(
-              onPressed: _resumeRecording,
-              child: Text(
-                'Resume',
-                style: GoogleFonts.spaceGrotesk(
-                  color: _c.primary,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-        ],
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -260,15 +275,9 @@ class _RecordScreenState extends State<RecordScreen>
                 const SizedBox(height: 32),
                 _buildControls(),
                 const SizedBox(height: 32),
-                if (_isRecording && _recordingSeconds > 0)
-                  _buildWaveformPreview(),
                 if (!_isRecording && _savedRecordingPath == null) ...[
                   const SizedBox(height: 24),
                   _buildRecordingSettings(),
-                ],
-                if (_savedRecordingPath != null) ...[
-                  const SizedBox(height: 24),
-                  _buildRecordingPreview(),
                 ],
                 const SizedBox(height: 32),
                 _buildPostButton(),
@@ -510,65 +519,6 @@ class _RecordScreenState extends State<RecordScreen>
     );
   }
 
-  Widget _buildWaveformPreview() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              'Recording Preview',
-              style: GoogleFonts.spaceGrotesk(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: _c.secondary,
-                letterSpacing: 1,
-              ),
-            ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
-                color: _c.tertiary.withAlpha(26),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Text(
-                '${_waveformHistory.length} segments',
-                style: GoogleFonts.spaceGrotesk(
-                  fontSize: 10,
-                  color: _c.tertiary,
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Container(
-          height: 48,
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: _c.surfaceContainerLowest,
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Row(
-            children: _waveformHistory.take(30).map((waveform) {
-              return Expanded(
-                child: Container(
-                  margin: const EdgeInsets.symmetric(horizontal: 1),
-                  child: WaveformVisualizer(
-                    amplitudes: waveform,
-                    compact: true,
-                    height: 32,
-                  ),
-                ),
-              );
-            }).toList(),
-          ),
-        ),
-      ],
-    );
-  }
-
   Widget _buildRecordingSettings() {
     return Container(
       padding: const EdgeInsets.all(16),
@@ -610,94 +560,6 @@ class _RecordScreenState extends State<RecordScreen>
     );
   }
 
-  Widget _buildRecordingPreview() {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: _c.surfaceContainer,
-        borderRadius: BorderRadius.circular(12),
-        border: Border(left: BorderSide(color: _c.secondary, width: 3)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.save, color: _c.secondary, size: 18),
-              const SizedBox(width: 8),
-              Text(
-                'Recording Saved',
-                style: GoogleFonts.spaceGrotesk(
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
-                  color: _c.secondary,
-                  letterSpacing: 1,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Duration',
-                      style: GoogleFonts.spaceGrotesk(
-                        fontSize: 10,
-                        color: _c.onSurfaceVariant,
-                      ),
-                    ),
-                    Text(
-                      _formatTime(_recordingSeconds),
-                      style: GoogleFonts.spaceGrotesk(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: _c.primary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Format',
-                      style: GoogleFonts.spaceGrotesk(
-                        fontSize: 10,
-                        color: _c.onSurfaceVariant,
-                      ),
-                    ),
-                    Text(
-                      'AAC / M4A',
-                      style: GoogleFonts.spaceGrotesk(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: _c.primary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Text(
-            'File: ${_savedRecordingPath?.split('/').last ?? 'Unknown'}',
-            style: GoogleFonts.spaceGrotesk(
-              fontSize: 10,
-              color: _c.onSurfaceVariant,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildPostButton() {
     final canPost =
         (_isRecording && _recordingSeconds > 0) || _savedRecordingPath != null;
@@ -707,7 +569,7 @@ class _RecordScreenState extends State<RecordScreen>
           width: double.infinity,
           height: 52,
           child: ElevatedButton(
-            onPressed: canPost ? _postTape : null,
+            onPressed: (canPost && !_isUploading) ? _postTape : null,
             style: ElevatedButton.styleFrom(
               backgroundColor: _c.primaryContainer,
               disabledBackgroundColor: _c.surfaceContainerHighest,
@@ -718,27 +580,36 @@ class _RecordScreenState extends State<RecordScreen>
               ),
               elevation: canPost ? 4 : 0,
             ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  Icons.send,
-                  size: 20,
-                  color: canPost
-                      ? _c.onPrimaryContainer
-                      : _c.onSurfaceVariant.withAlpha(128),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  'Post Tape',
-                  style: GoogleFonts.spaceGrotesk(
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 1,
+            child: _isUploading
+                ? SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: _c.onPrimaryContainer,
+                    ),
+                  )
+                : Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.send,
+                        size: 20,
+                        color: canPost
+                            ? _c.onPrimaryContainer
+                            : _c.onSurfaceVariant.withAlpha(128),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Post Tape',
+                        style: GoogleFonts.spaceGrotesk(
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 1,
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-              ],
-            ),
           ),
         ),
         const SizedBox(height: 12),
