@@ -1,5 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-
 class AppUser {
   final String id;
   final String email;
@@ -30,15 +28,39 @@ class AppUser {
   }) : followers = followers ?? [],
        following = following ?? [];
 
-  factory AppUser.fromFirestore(DocumentSnapshot doc) {
-    final data = doc.data() as Map<String, dynamic>;
+  factory AppUser.fromFirestore(Map<String, dynamic> data, String id) {
     return AppUser(
-      id: doc.id,
+      id: id,
       email: data['email'] ?? '',
       displayName: data['displayName'] ?? '',
       photoUrl: data['photoUrl'],
-      createdAt: (data['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
-      lastLoginAt: (data['lastLoginAt'] as Timestamp?)?.toDate(),
+      createdAt: data['createdAt'] != null
+          ? DateTime.parse(data['createdAt'])
+          : DateTime.now(),
+      lastLoginAt: data['lastLoginAt'] != null
+          ? DateTime.parse(data['lastLoginAt'])
+          : null,
+      postCount: data['postCount'] ?? 0,
+      followerCount: data['followerCount'] ?? 0,
+      followingCount: data['followingCount'] ?? 0,
+      bio: data['bio'],
+      followers: List<String>.from(data['followers'] ?? []),
+      following: List<String>.from(data['following'] ?? []),
+    );
+  }
+
+  factory AppUser.fromSupabase(Map<String, dynamic> data) {
+    return AppUser(
+      id: data['id'] ?? '',
+      email: data['email'] ?? '',
+      displayName: data['displayName'] ?? '',
+      photoUrl: data['photoUrl'],
+      createdAt: data['createdAt'] != null
+          ? DateTime.parse(data['createdAt'])
+          : DateTime.now(),
+      lastLoginAt: data['lastLoginAt'] != null
+          ? DateTime.parse(data['lastLoginAt'])
+          : null,
       postCount: data['postCount'] ?? 0,
       followerCount: data['followerCount'] ?? 0,
       followingCount: data['followingCount'] ?? 0,
@@ -53,10 +75,25 @@ class AppUser {
       'email': email,
       'displayName': displayName,
       'photoUrl': photoUrl,
-      'createdAt': Timestamp.fromDate(createdAt),
-      'lastLoginAt': lastLoginAt != null
-          ? Timestamp.fromDate(lastLoginAt!)
-          : null,
+      'createdAt': createdAt.toIso8601String(),
+      'lastLoginAt': lastLoginAt?.toIso8601String(),
+      'postCount': postCount,
+      'followerCount': followerCount,
+      'followingCount': followingCount,
+      'bio': bio,
+      'followers': followers,
+      'following': following,
+    };
+  }
+
+  Map<String, dynamic> toSupabase() {
+    return {
+      'id': id,
+      'email': email,
+      'displayName': displayName,
+      'photoUrl': photoUrl,
+      'createdAt': createdAt.toIso8601String(),
+      'lastLoginAt': lastLoginAt?.toIso8601String(),
       'postCount': postCount,
       'followerCount': followerCount,
       'followingCount': followingCount,

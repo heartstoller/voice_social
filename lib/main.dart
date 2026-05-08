@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
-import 'package:firebase_core/firebase_core.dart';
+import 'supabase/supabase_config.dart';
 import 'services/auth_provider.dart';
 import 'theme/app_theme_provider.dart';
 import 'screens/auth_wrapper.dart';
@@ -20,10 +20,10 @@ void main() async {
   );
 
   try {
-    await Firebase.initializeApp();
-    AuthProvider.setFirebaseReady(true);
+    await SupabaseConfig.initialize();
+    AuthProvider.setSupabaseReady(true);
   } catch (e) {
-    debugPrint('Firebase initialization failed: $e');
+    debugPrint('Supabase initialization failed: $e');
   }
 
   runApp(const VoiceSocialApp());

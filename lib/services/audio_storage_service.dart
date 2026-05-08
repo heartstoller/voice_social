@@ -1,21 +1,18 @@
 import 'dart:io';
-
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_storage/firebase_storage.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../supabase/supabase_config.dart';
 
 class AudioStorageService {
-  final FirebaseAuth _auth;
-  final FirebaseStorage _storage;
+  final SupabaseClient _client;
 
-  AudioStorageService({FirebaseAuth? auth, FirebaseStorage? storage})
-    : _auth = auth ?? FirebaseAuth.instance,
-      _storage = storage ?? FirebaseStorage.instance;
+  AudioStorageService({SupabaseClient? client})
+    : _client = client ?? SupabaseConfig.client;
 
   Future<UploadedAudio> uploadRecording({
     required String localFilePath,
     required int durationSeconds,
   }) async {
-    final user = _auth.currentUser;
+    final user = _client.auth.currentUser;
     if (user == null) {
       throw StateError('You must be signed in to upload audio.');
     }
@@ -27,28 +24,53 @@ class AudioStorageService {
 
     final fileName = localFilePath.split('/').last;
     final timestamp = DateTime.now().millisecondsSinceEpoch;
-    final storagePath = 'recordings/${user.uid}/$timestamp-$fileName';
+    final storagePath = 'recordings/${user.id}/$timestamp-$fileName';
 
-    final ref = _storage.ref().child(storagePath);
-    final metadata = SettableMetadata(
-      contentType: 'audio/m4a',
-      customMetadata: {
-        'uploadedBy': user.uid,
-        'durationSeconds': durationSeconds.toString(),
-      },
-    );
+    try {
+      await _client.storage
+          .from('Recordings')
+          .upload(
+            storagePath,
+            file,
+            fileOptions: const FileOptions(contentType: 'audio/m4a'),
+          );
 
-    final uploadTask = ref.putFile(file, metadata);
-    final snapshot = await uploadTask;
-    final downloadUrl = await snapshot.ref.getDownloadURL();
+      final downloadUrl = _client.storage
+          .from('Recordings')
+          .getPublicUrl(storagePath);
 
-    return UploadedAudio(storagePath: storagePath, downloadUrl: downloadUrl);
+      final response = await _client
+          .from('recordings')
+          .insert({
+            'user_id': user.id,
+            'storage_path': storagePath,
+            'download_url': downloadUrl,
+            'duration_seconds': durationSeconds,
+            'file_name': fileName,
+            'created_at': DateTime.now().toIso8601String(),
+          })
+          .select('id')
+          .single();
+
+      return UploadedAudio(
+        storagePath: storagePath,
+        downloadUrl: downloadUrl,
+        recordingId: response['id'],
+      );
+    } catch (e) {
+      throw StateError('Upload failed: $e');
+    }
   }
 }
 
 class UploadedAudio {
   final String storagePath;
   final String downloadUrl;
+  final String? recordingId;
 
-  UploadedAudio({required this.storagePath, required this.downloadUrl});
+  UploadedAudio({
+    required this.storagePath,
+    required this.downloadUrl,
+    this.recordingId,
+  });
 }

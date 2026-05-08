@@ -1,47 +1,47 @@
 import 'package:flutter/material.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/user.dart';
+import '../supabase/supabase_config.dart';
 
 class AuthProvider extends ChangeNotifier {
-  final FirebaseAuth _auth = FirebaseAuth.instance;
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  final SupabaseClient _client = SupabaseConfig.client;
 
   AppUser? _user;
   bool _isLoading = true;
   String? _error;
-  bool _isFirebaseReady = false;
+  bool _isSupabaseReady = false;
 
   AppUser? get user => _user;
   bool get isLoading => _isLoading;
   bool get isAuthenticated => _user != null;
   String? get error => _error;
-  bool get isFirebaseReady => _isFirebaseReady;
+  bool get isSupabaseReady => _isSupabaseReady;
 
   AuthProvider() {
     _initAuth();
   }
 
-  static bool _firebaseInitialized = false;
+  static bool _supabaseInitialized = false;
 
-  static void setFirebaseReady(bool value) {
-    _firebaseInitialized = value;
+  static void setSupabaseReady(bool value) {
+    _supabaseInitialized = value;
   }
 
   Future<void> _initAuth() async {
-    _isFirebaseReady = _firebaseInitialized;
+    _isSupabaseReady = _supabaseInitialized;
 
-    if (!_isFirebaseReady) {
+    if (!_isSupabaseReady) {
       _user = null;
       _isLoading = false;
-      _error = 'Firebase not initialized';
+      _error = 'Supabase not initialized';
       notifyListeners();
       return;
     }
 
-    _auth.authStateChanges().listen((firebaseUser) async {
-      if (firebaseUser != null) {
-        await _fetchOrCreateUser(firebaseUser);
+    _client.auth.onAuthStateChange.listen((data) async {
+      final supabaseUser = data.session?.user;
+      if (supabaseUser != null) {
+        await _fetchOrCreateUser(supabaseUser);
       } else {
         _user = null;
         _isLoading = false;
@@ -50,25 +50,26 @@ class AuthProvider extends ChangeNotifier {
     });
   }
 
-  Future<void> _fetchOrCreateUser(User firebaseUser) async {
+  Future<void> _fetchOrCreateUser(User supabaseUser) async {
     try {
-      final doc = await _firestore
-          .collection('users')
-          .doc(firebaseUser.uid)
-          .get();
+      final response = await _client
+          .from('users')
+          .select()
+          .eq('id', supabaseUser.id)
+          .maybeSingle();
 
-      if (doc.exists) {
-        _user = AppUser.fromFirestore(doc);
-        await _updateLastLogin(firebaseUser.uid);
+      if (response != null) {
+        _user = AppUser.fromSupabase(response);
+        await _updateLastLogin(supabaseUser.id);
       } else {
-        _user = await _createUser(firebaseUser);
+        _user = await _createUser(supabaseUser);
       }
     } catch (e) {
       _error = e.toString();
       _user = AppUser(
-        id: firebaseUser.uid,
-        email: firebaseUser.email ?? '',
-        displayName: firebaseUser.displayName ?? 'User',
+        id: supabaseUser.id,
+        email: supabaseUser.email ?? '',
+        displayName: supabaseUser.userMetadata?['display_name'] ?? 'User',
         createdAt: DateTime.now(),
       );
     }
@@ -76,31 +77,31 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> _updateLastLogin(String uid) async {
+  Future<void> _updateLastLogin(String userId) async {
     try {
-      await _firestore.collection('users').doc(uid).update({
-        'lastLoginAt': FieldValue.serverTimestamp(),
-      });
+      await _client
+          .from('users')
+          .update({'lastLoginAt': DateTime.now().toIso8601String()})
+          .eq('id', userId);
     } catch (e) {
       // ignore
     }
   }
 
-  Future<AppUser> _createUser(User firebaseUser) async {
-    final now = DateTime.now();
+  Future<AppUser> _createUser(User supabaseUser) async {
+    final now = DateTime.now().toIso8601String();
+    final displayName = supabaseUser.userMetadata?['display_name'] ?? 'User';
+
     final newUser = AppUser(
-      id: firebaseUser.uid,
-      email: firebaseUser.email ?? '',
-      displayName: firebaseUser.displayName ?? 'User',
-      photoUrl: firebaseUser.photoURL,
-      createdAt: now,
-      lastLoginAt: now,
+      id: supabaseUser.id,
+      email: supabaseUser.email ?? '',
+      displayName: displayName,
+      photoUrl: supabaseUser.userMetadata?['avatar_url'],
+      createdAt: DateTime.now(),
+      lastLoginAt: DateTime.now(),
     );
 
-    await _firestore
-        .collection('users')
-        .doc(firebaseUser.uid)
-        .set(newUser.toFirestore());
+    await _client.from('users').insert(newUser.toSupabase());
 
     return newUser;
   }
@@ -115,23 +116,18 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final credential = await _auth.createUserWithEmailAndPassword(
+      final response = await _client.auth.signUp(
         email: email,
         password: password,
+        data: {'display_name': displayName},
       );
 
-      if (credential.user != null) {
-        await credential.user!.updateDisplayName(displayName);
+      if (response.user != null) {
         return true;
       }
       return false;
-    } on FirebaseAuthException catch (e) {
-      _error = _getAuthErrorMessage(e.code);
-      _isLoading = false;
-      notifyListeners();
-      return false;
     } catch (e) {
-      _error = 'An unexpected error occurred';
+      _error = _getAuthErrorMessage(e);
       _isLoading = false;
       notifyListeners();
       return false;
@@ -144,15 +140,10 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      await _auth.signInWithEmailAndPassword(email: email, password: password);
+      await _client.auth.signInWithPassword(email: email, password: password);
       return true;
-    } on FirebaseAuthException catch (e) {
-      _error = _getAuthErrorMessage(e.code);
-      _isLoading = false;
-      notifyListeners();
-      return false;
     } catch (e) {
-      _error = 'An unexpected error occurred';
+      _error = _getAuthErrorMessage(e);
       _isLoading = false;
       notifyListeners();
       return false;
@@ -160,7 +151,7 @@ class AuthProvider extends ChangeNotifier {
   }
 
   Future<void> signOut() async {
-    await _auth.signOut();
+    await _client.auth.signOut();
     _user = null;
     notifyListeners();
   }
@@ -175,18 +166,12 @@ class AuthProvider extends ChangeNotifier {
     try {
       final updates = <String, dynamic>{};
 
-      if (displayName != null) {
-        updates['displayName'] = displayName;
-        await _auth.currentUser?.updateDisplayName(displayName);
-      }
+      if (displayName != null) updates['displayName'] = displayName;
       if (bio != null) updates['bio'] = bio;
-      if (photoUrl != null) {
-        updates['photoUrl'] = photoUrl;
-        await _auth.currentUser?.updatePhotoURL(photoUrl);
-      }
+      if (photoUrl != null) updates['photoUrl'] = photoUrl;
 
       if (updates.isNotEmpty) {
-        await _firestore.collection('users').doc(_user!.id).update(updates);
+        await _client.from('users').update(updates).eq('id', _user!.id);
         _user = _user!.copyWith(
           displayName: displayName,
           bio: bio,
@@ -200,29 +185,22 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  String _getAuthErrorMessage(String code) {
-    switch (code) {
-      case 'email-already-in-use':
-        return 'This email is already registered';
-      case 'invalid-email':
-        return 'Invalid email address';
-      case 'operation-not-allowed':
-        return 'Operation not allowed';
-      case 'weak-password':
-        return 'Password is too weak';
-      case 'user-disabled':
-        return 'This account has been disabled';
-      case 'user-not-found':
-        return 'No account found with this email';
-      case 'wrong-password':
-        return 'Incorrect password';
-      case 'invalid-credential':
-        return 'Invalid email or password';
-      case 'too-many-requests':
-        return 'Too many attempts. Please try again later';
-      default:
-        return 'An error occurred. Please try again';
+  String _getAuthErrorMessage(dynamic e) {
+    final message = e.toString().toLowerCase();
+    if (message.contains('already registered')) {
+      return 'This email is already registered';
+    } else if (message.contains('invalid email')) {
+      return 'Invalid email address';
+    } else if (message.contains('weak password')) {
+      return 'Password is too weak';
+    } else if (message.contains('disabled')) {
+      return 'This account has been disabled';
+    } else if (message.contains('invalid login credentials')) {
+      return 'Invalid email or password';
+    } else if (message.contains('too many requests')) {
+      return 'Too many attempts. Please try again later';
     }
+    return 'An error occurred. Please try again';
   }
 
   void clearError() {
