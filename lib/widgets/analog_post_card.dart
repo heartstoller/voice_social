@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
+import '../services/haptic_provider.dart';
 import '../theme/app_theme_provider.dart';
 import '../screens/settings_screen.dart';
 
@@ -7,20 +9,23 @@ class AnalogPostCard extends StatefulWidget {
   final String username;
   final String handle;
   final String timeAgo;
+  final String? photoUrl;
   final String? location;
   final String? content;
   final List<double> waveformAmplitudes;
   final String? visualizerLabel;
   final int duration;
   final int commentCount;
-  final int retapeCount;
+  final int repostCount;
   final int likeCount;
   final bool isLiked;
-  final bool isRetaped;
+  final bool isReposted;
   final bool showFollow;
+  final bool isPlaying;
+  final ValueNotifier<double>? playProgressNotifier;
   final VoidCallback? onPlayTap;
   final VoidCallback? onCommentTap;
-  final VoidCallback? onRetapeTap;
+  final VoidCallback? onRepostTap;
   final VoidCallback? onLikeTap;
   final VoidCallback? onShareTap;
   final VoidCallback? onProfileTap;
@@ -32,20 +37,23 @@ class AnalogPostCard extends StatefulWidget {
     required this.username,
     required this.handle,
     required this.timeAgo,
+    this.photoUrl,
     this.location,
     this.content,
     required this.waveformAmplitudes,
     this.visualizerLabel,
     this.duration = 42,
     this.commentCount = 0,
-    this.retapeCount = 0,
+    this.repostCount = 0,
     this.likeCount = 0,
     this.isLiked = false,
-    this.isRetaped = false,
+    this.isReposted = false,
     this.showFollow = false,
+    this.isPlaying = false,
+    this.playProgressNotifier,
     this.onPlayTap,
     this.onCommentTap,
-    this.onRetapeTap,
+    this.onRepostTap,
     this.onLikeTap,
     this.onShareTap,
     this.onProfileTap,
@@ -59,7 +67,7 @@ class AnalogPostCard extends StatefulWidget {
 
 class _AnalogPostCardState extends State<AnalogPostCard> {
   late bool _isLiked;
-  late bool _isRetaped;
+  late bool _isReposted;
 
   ThemeColors get _c => ThemeColorsProvider.of(context);
 
@@ -67,17 +75,30 @@ class _AnalogPostCardState extends State<AnalogPostCard> {
   void initState() {
     super.initState();
     _isLiked = widget.isLiked;
-    _isRetaped = widget.isRetaped;
+    _isReposted = widget.isReposted;
+  }
+
+  @override
+  void didUpdateWidget(AnalogPostCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isLiked != oldWidget.isLiked) {
+      _isLiked = widget.isLiked;
+    }
+    if (widget.isReposted != oldWidget.isReposted) {
+      _isReposted = widget.isReposted;
+    }
   }
 
   void _handleLike() {
+    context.read<HapticProvider>().light();
     setState(() => _isLiked = !_isLiked);
     widget.onLikeTap?.call();
   }
 
-  void _handleRetape() {
-    setState(() => _isRetaped = !_isRetaped);
-    widget.onRetapeTap?.call();
+  void _handleRepost() {
+    context.read<HapticProvider>().medium();
+    setState(() => _isReposted = !_isReposted);
+    widget.onRepostTap?.call();
   }
 
   @override
@@ -140,7 +161,9 @@ class _AnalogPostCardState extends State<AnalogPostCard> {
               color: _c.surfaceContainerHighest,
             ),
             child: ClipOval(
-              child: Icon(Icons.person, color: _c.onSurfaceVariant, size: 24),
+              child: widget.photoUrl != null
+                  ? Image.network(widget.photoUrl!, fit: BoxFit.cover)
+                  : Icon(Icons.person, color: _c.onSurfaceVariant, size: 24),
             ),
           ),
         ),
@@ -230,17 +253,37 @@ class _AnalogPostCardState extends State<AnalogPostCard> {
   }
 
   Widget _buildVisualizer() {
+    final amplitudes = widget.waveformAmplitudes;
+
+    Widget buildBars(double progress) {
+      final playedCount = widget.isPlaying
+          ? (amplitudes.length * progress).round().clamp(0, amplitudes.length)
+          : 0;
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        children: List.generate(amplitudes.length, (i) {
+          final isPlayed = i < playedCount;
+          return _LEDBar(
+            amplitude: amplitudes[i],
+            color: isPlayed ? _c.primaryContainer : _c.primary,
+            isPlayed: isPlayed,
+          );
+        }),
+      );
+    }
+
     return SizedBox(
       height: 96,
       child: Stack(
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: widget.waveformAmplitudes.map((amplitude) {
-              return _LEDBar(amplitude: amplitude, color: _c.primary);
-            }).toList(),
-          ),
+          if (widget.playProgressNotifier != null)
+            ValueListenableBuilder<double>(
+              valueListenable: widget.playProgressNotifier!,
+              builder: (_, value, __) => buildBars(value),
+            )
+          else
+            buildBars(0.0),
           Positioned(
             right: 0,
             bottom: 0,
@@ -273,8 +316,8 @@ class _AnalogPostCardState extends State<AnalogPostCard> {
             const SizedBox(width: 12),
             _RecessedActionButton(
               icon: Icons.sync,
-              color: _isRetaped ? _c.primary : _c.outline,
-              onTap: _handleRetape,
+              color: _isReposted ? _c.primary : _c.outline,
+              onTap: _handleRepost,
             ),
             const SizedBox(width: 12),
             _RecessedActionButton(
@@ -284,32 +327,45 @@ class _AnalogPostCardState extends State<AnalogPostCard> {
             ),
             const SizedBox(width: 12),
             _RecessedActionButton(
-              icon: Icons.more_horiz, 
+              icon: Icons.more_horiz,
               color: _c.outline,
-              onTap: widget.onMoreTap,)
+              onTap: widget.onMoreTap,
+            ),
           ],
         ),
         GestureDetector(
           onTap: widget.onPlayTap,
-          child: Container(
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(20),
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [_c.primary, _c.primaryContainer],
+                colors: widget.isPlaying
+                    ? [_c.error, _c.error.withAlpha(179)]
+                    : [_c.primary, _c.primaryContainer],
               ),
               boxShadow: [
-                BoxShadow(color: _c.primary.withAlpha(51), blurRadius: 8),
+                BoxShadow(
+                  color: widget.isPlaying
+                      ? _c.error.withAlpha(51)
+                      : _c.primary.withAlpha(51),
+                  blurRadius: 8,
+                ),
               ],
             ),
             child: Row(
               children: [
-                Icon(Icons.play_arrow, color: _c.onPrimary, size: 18),
+                Icon(
+                  widget.isPlaying ? Icons.stop : Icons.play_arrow,
+                  color: _c.onPrimary,
+                  size: 18,
+                ),
                 const SizedBox(width: 4),
                 Text(
-                  'LISTEN',
+                  widget.isPlaying ? 'STOP' : 'LISTEN',
                   style: GoogleFonts.spaceGrotesk(
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
@@ -329,8 +385,13 @@ class _AnalogPostCardState extends State<AnalogPostCard> {
 class _LEDBar extends StatelessWidget {
   final double amplitude;
   final Color color;
+  final bool isPlayed;
 
-  const _LEDBar({required this.amplitude, required this.color});
+  const _LEDBar({
+    required this.amplitude,
+    required this.color,
+    this.isPlayed = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -345,14 +406,17 @@ class _LEDBar extends StatelessWidget {
       width: 6,
       height: height,
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            color.withAlpha((opacity * 51).toInt()),
-            color.withAlpha((opacity * 255).toInt()),
-          ],
-        ),
+        color: isPlayed ? color : null,
+        gradient: isPlayed
+            ? null
+            : LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  color.withAlpha((opacity * 51).toInt()),
+                  color.withAlpha((opacity * 255).toInt()),
+                ],
+              ),
         borderRadius: const BorderRadius.only(
           topLeft: Radius.circular(1),
           topRight: Radius.circular(1),

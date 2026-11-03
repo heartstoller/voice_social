@@ -1,0 +1,263 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 1800" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0f0c29"/>
+      <stop offset="50%" stop-color="#302b63"/>
+      <stop offset="100%" stop-color="#24243e"/>
+    </linearGradient>
+    <linearGradient id="screen" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1a1a2e"/>
+      <stop offset="100%" stop-color="#16213e"/>
+    </linearGradient>
+    <linearGradient id="widget" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0f3460"/>
+      <stop offset="100%" stop-color="#16213e"/>
+    </linearGradient>
+    <linearGradient id="service" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1b1b2f"/>
+      <stop offset="100%" stop-color="#16213e"/>
+    </linearGradient>
+    <linearGradient id="provider" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#533483"/>
+      <stop offset="100%" stop-color="#3b2060"/>
+    </linearGradient>
+    <linearGradient id="model" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2d6a4f"/>
+      <stop offset="100%" stop-color="#1b4332"/>
+    </linearGradient>
+    <linearGradient id="data" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1b1b2f"/>
+      <stop offset="100%" stop-color="#2d2d4e"/>
+    </linearGradient>
+    <filter id="shadow">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#000" flood-opacity="0.3"/>
+    </filter>
+    <filter id="glow">
+      <feGaussianBlur stdDeviation="3" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#e94560" opacity="0.7"/>
+    </marker>
+    <marker id="arrowDim" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#666" opacity="0.5"/>
+    </marker>
+  </defs>
+
+  <rect width="1400" height="1800" fill="url(#bg)"/>
+
+  <!-- Title -->
+  <text x="700" y="50" text-anchor="middle" font-size="28" font-weight="bold" fill="#e94560" filter="url(#glow)">VOICE SOCIAL — Architecture Diagram</text>
+
+  <!-- ===================== Presentation Layer ===================== -->
+  <rect x="30" y="80" width="430" height="780" rx="16" fill="none" stroke="#e94560" stroke-width="2" stroke-dasharray="6,3" opacity="0.5"/>
+  <text x="245" y="105" text-anchor="middle" font-size="14" font-weight="bold" fill="#e94560">PRESENTATION LAYER — Screens</text>
+
+  <!-- Screen boxes -->
+  <!-- AuthWrapper -->
+  <rect x="55" y="120" width="380" height="36" rx="6" fill="url(#screen)" stroke="#e94560" filter="url(#shadow)"/>
+  <text x="245" y="143" text-anchor="middle" font-size="13" font-weight="bold" fill="#fff">AuthWrapper (root router)</text>
+
+  <!-- Row: Login, Signup, Setup -->
+  <rect x="55" y="170" width="118" height="36" rx="6" fill="url(#screen)" stroke="#e94560" stroke-opacity="0.5" filter="url(#shadow)"/>
+  <text x="114" y="193" text-anchor="middle" font-size="11" fill="#ddd">LoginScreen</text>
+
+  <rect x="186" y="170" width="118" height="36" rx="6" fill="url(#screen)" stroke="#e94560" stroke-opacity="0.5" filter="url(#shadow)"/>
+  <text x="245" y="193" text-anchor="middle" font-size="11" fill="#ddd">SignupScreen</text>
+
+  <rect x="317" y="170" width="118" height="36" rx="6" fill="url(#screen)" stroke="#e94560" stroke-opacity="0.5" filter="url(#shadow)"/>
+  <text x="376" y="193" text-anchor="middle" font-size="11" fill="#ddd">ProfileSetup</text>
+
+  <!-- Main screens grid -->
+  <!-- Row 1: Feed, Record, Discover -->
+  <rect x="55" y="225" width="118" height="40" rx="6" fill="url(#screen)" stroke="#e94560" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="114" y="249" text-anchor="middle" font-size="11" fill="#fff">FeedScreen</text>
+
+  <rect x="186" y="225" width="118" height="40" rx="6" fill="url(#screen)" stroke="#e94560" stroke-opacity="0.5" filter="url(#shadow)"/>
+  <text x="245" y="249" text-anchor="middle" font-size="11" fill="#ddd">RecordScreen</text>
+
+  <rect x="317" y="225" width="118" height="40" rx="6" fill="url(#screen)" stroke="#e94560" stroke-opacity="0.5" filter="url(#shadow)"/>
+  <text x="376" y="249" text-anchor="middle" font-size="11" fill="#ddd">DiscoverScreen</text>
+
+  <!-- Row 2: Alerts, Profile, Comments -->
+  <rect x="55" y="280" width="118" height="40" rx="6" fill="url(#screen)" stroke="#e94560" stroke-opacity="0.5" filter="url(#shadow)"/>
+  <text x="114" y="304" text-anchor="middle" font-size="11" fill="#ddd">AlertsScreen</text>
+
+  <rect x="186" y="280" width="118" height="40" rx="6" fill="url(#screen)" stroke="#e94560" stroke-opacity="0.5" filter="url(#shadow)"/>
+  <text x="245" y="304" text-anchor="middle" font-size="11" fill="#ddd">ProfileScreen</text>
+
+  <rect x="317" y="280" width="118" height="40" rx="6" fill="url(#screen)" stroke="#e94560" stroke-opacity="0.5" filter="url(#shadow)"/>
+  <text x="376" y="304" text-anchor="middle" font-size="11" fill="#ddd">CommentScreen</text>
+
+  <!-- Settings -->
+  <rect x="55" y="335" width="118" height="36" rx="6" fill="url(#screen)" stroke="#e94560" stroke-opacity="0.5" filter="url(#shadow)"/>
+  <text x="114" y="358" text-anchor="middle" font-size="11" fill="#ddd">SettingsScreen</text>
+
+  <!-- ===================== Widget Layer ===================== -->
+  <rect x="30" y="880" width="430" height="320" rx="16" fill="none" stroke="#0f3460" stroke-width="2" stroke-dasharray="6,3" opacity="0.5"/>
+  <text x="245" y="905" text-anchor="middle" font-size="14" font-weight="bold" fill="#0f3460">WIDGET LAYER</text>
+
+  <rect x="55" y="925" width="380" height="40" rx="6" fill="url(#widget)" stroke="#0f3460" filter="url(#shadow)"/>
+  <text x="245" y="949" text-anchor="middle" font-size="12" font-weight="bold" fill="#fff">AnalogPostCard</text>
+
+  <rect x="55" y="980" width="380" height="40" rx="6" fill="url(#widget)" stroke="#0f3460" filter="url(#shadow)"/>
+  <text x="245" y="1004" text-anchor="middle" font-size="12" font-weight="bold" fill="#fff">AnalogBottomNavBar</text>
+
+  <rect x="55" y="1035" width="180" height="40" rx="6" fill="url(#widget)" stroke="#0f3460" filter="url(#shadow)"/>
+  <text x="145" y="1059" text-anchor="middle" font-size="12" font-weight="bold" fill="#fff">AnalogTopAppBar</text>
+
+  <rect x="255" y="1035" width="180" height="40" rx="6" fill="url(#widget)" stroke="#0f3460" filter="url(#shadow)"/>
+  <text x="345" y="1059" text-anchor="middle" font-size="12" font-weight="bold" fill="#fff">WaveformVisualizer</text>
+
+  <rect x="55" y="1090" width="380" height="40" rx="6" fill="url(#widget)" stroke="#0f3460" opacity="0.5" filter="url(#shadow)"/>
+  <text x="245" y="1114" text-anchor="middle" font-size="11" fill="#999">VoicePostCard (alt)</text>
+
+  <rect x="55" y="1145" width="380" height="36" rx="6" fill="#2a2a2a" stroke="#555" filter="url(#shadow)"/>
+  <text x="245" y="1168" text-anchor="middle" font-size="11" fill="#aaa">External: audioplayers · google_fonts · vibration · image_picker</text>
+
+  <!-- ===================== State Management ===================== -->
+  <rect x="485" y="80" width="260" height="260" rx="16" fill="none" stroke="#533483" stroke-width="2" stroke-dasharray="6,3" opacity="0.5"/>
+  <text x="615" y="105" text-anchor="middle" font-size="14" font-weight="bold" fill="#c084fc">STATE MANAGEMENT</text>
+
+  <rect x="505" y="120" width="220" height="50" rx="8" fill="url(#provider)" stroke="#c084fc" filter="url(#shadow)"/>
+  <text x="615" y="142" text-anchor="middle" font-size="12" font-weight="bold" fill="#fff">AuthProvider</text>
+  <text x="615" y="158" text-anchor="middle" font-size="10" fill="#ddd">ChangeNotifier — user session</text>
+
+  <rect x="505" y="185" width="220" height="50" rx="8" fill="url(#provider)" stroke="#c084fc" filter="url(#shadow)"/>
+  <text x="615" y="207" text-anchor="middle" font-size="12" font-weight="bold" fill="#fff">AppThemeProvider</text>
+  <text x="615" y="223" text-anchor="middle" font-size="10" fill="#ddd">ChangeNotifier — theme switching</text>
+
+  <rect x="505" y="250" width="220" height="50" rx="8" fill="url(#provider)" stroke="#c084fc" filter="url(#shadow)"/>
+  <text x="615" y="272" text-anchor="middle" font-size="12" font-weight="bold" fill="#fff">HapticProvider</text>
+  <text x="615" y="288" text-anchor="middle" font-size="10" fill="#ddd">ChangeNotifier — vibration toggle</text>
+
+  <!-- ===================== Service Layer ===================== -->
+  <rect x="485" y="370" width="260" height="480" rx="16" fill="none" stroke="#e94560" stroke-width="2" stroke-dasharray="6,3" opacity="0.3"/>
+  <text x="615" y="395" text-anchor="middle" font-size="14" font-weight="bold" fill="#e94560" opacity="0.7">SERVICE LAYER</text>
+
+  <rect x="505" y="415" width="220" height="44" rx="8" fill="url(#service)" stroke="#e94560" stroke-opacity="0.4" filter="url(#shadow)"/>
+  <text x="615" y="435" text-anchor="middle" font-size="11" font-weight="bold" fill="#fff">PostService</text>
+  <text x="615" y="450" text-anchor="middle" font-size="9" fill="#aaa">CRUD · like · repost · trending</text>
+
+  <rect x="505" y="472" width="220" height="44" rx="8" fill="url(#service)" stroke="#e94560" stroke-opacity="0.4" filter="url(#shadow)"/>
+  <text x="615" y="492" text-anchor="middle" font-size="11" font-weight="bold" fill="#fff">CommentService</text>
+  <text x="615" y="507" text-anchor="middle" font-size="9" fill="#aaa">add · get · stream</text>
+
+  <rect x="505" y="529" width="220" height="44" rx="8" fill="url(#service)" stroke="#e94560" stroke-opacity="0.4" filter="url(#shadow)"/>
+  <text x="615" y="549" text-anchor="middle" font-size="11" font-weight="bold" fill="#fff">FollowService</text>
+  <text x="615" y="564" text-anchor="middle" font-size="9" fill="#aaa">follow · unfollow · list</text>
+
+  <rect x="505" y="586" width="220" height="44" rx="8" fill="url(#service)" stroke="#e94560" stroke-opacity="0.4" filter="url(#shadow)"/>
+  <text x="615" y="606" text-anchor="middle" font-size="11" font-weight="bold" fill="#fff">NotificationService</text>
+  <text x="615" y="621" text-anchor="middle" font-size="9" fill="#aaa">get · mark read · stream</text>
+
+  <rect x="505" y="643" width="220" height="44" rx="8" fill="url(#service)" stroke="#e94560" stroke-opacity="0.4" filter="url(#shadow)"/>
+  <text x="615" y="663" text-anchor="middle" font-size="11" font-weight="bold" fill="#fff">AudioRecorderService</text>
+  <text x="615" y="678" text-anchor="middle" font-size="9" fill="#aaa">record · pause · stop · amplitude</text>
+
+  <rect x="505" y="700" width="220" height="44" rx="8" fill="url(#service)" stroke="#e94560" stroke-opacity="0.4" filter="url(#shadow)"/>
+  <text x="615" y="720" text-anchor="middle" font-size="11" font-weight="bold" fill="#fff">AudioStorageService</text>
+  <text x="615" y="735" text-anchor="middle" font-size="9" fill="#aaa">upload to Supabase Storage</text>
+
+  <rect x="505" y="770" width="220" height="50" rx="8" fill="#2a2a2a" stroke="#555" filter="url(#shadow)"/>
+  <text x="615" y="792" text-anchor="middle" font-size="11" font-weight="bold" fill="#ffb786">SupabaseConfig</text>
+  <text x="615" y="808" text-anchor="middle" font-size="9" fill="#aaa">URL + anonKey → SupabaseClient</text>
+
+  <!-- ===================== Data Layer ===================== -->
+  <rect x="770" y="80" width="590" height="300" rx="16" fill="none" stroke="#52b788" stroke-width="2" stroke-dasharray="6,3" opacity="0.5"/>
+  <text x="1065" y="105" text-anchor="middle" font-size="14" font-weight="bold" fill="#52b788">DATA LAYER — Supabase Backend</text>
+
+  <!-- Auth -->
+  <rect x="795" y="120" width="540" height="36" rx="6" fill="#2d3748" stroke="#52b788" filter="url(#shadow)"/>
+  <text x="1065" y="143" text-anchor="middle" font-size="12" font-weight="bold" fill="#fff">SupabaseClient</text>
+
+  <rect x="795" y="170" width="170" height="44" rx="6" fill="url(#data)" stroke="#52b788" opacity="0.6" filter="url(#shadow)"/>
+  <text x="880" y="190" text-anchor="middle" font-size="11" font-weight="bold" fill="#fff">Auth</text>
+  <text x="880" y="204" text-anchor="middle" font-size="9" fill="#aaa">email/password</text>
+
+  <rect x="980" y="170" width="170" height="44" rx="6" fill="url(#data)" stroke="#52b788" opacity="0.6" filter="url(#shadow)"/>
+  <text x="1065" y="190" text-anchor="middle" font-size="11" font-weight="bold" fill="#fff">Storage</text>
+  <text x="1065" y="204" text-anchor="middle" font-size="9" fill="#aaa">recordings · avatars</text>
+
+  <rect x="1165" y="170" width="170" height="44" rx="6" fill="url(#data)" stroke="#52b788" opacity="0.6" filter="url(#shadow)"/>
+  <text x="1250" y="190" text-anchor="middle" font-size="11" font-weight="bold" fill="#fff">Realtime</text>
+  <text x="1250" y="204" text-anchor="middle" font-size="9" fill="#aaa">pub/sub streams</text>
+
+  <!-- Database tables -->
+  <text x="1065" y="242" text-anchor="middle" font-size="11" font-weight="bold" fill="#52b788">PostgreSQL Tables</text>
+
+  <rect x="795" y="255" width="175" height="30" rx="4" fill="#1b4332" stroke="#52b788" opacity="0.8"/>
+  <text x="882" y="275" text-anchor="middle" font-size="10" fill="#fff">users</text>
+
+  <rect x="980" y="255" width="175" height="30" rx="4" fill="#1b4332" stroke="#52b788" opacity="0.8"/>
+  <text x="1067" y="275" text-anchor="middle" font-size="10" fill="#fff">recordings</text>
+
+  <rect x="1165" y="255" width="175" height="30" rx="4" fill="#1b4332" stroke="#52b788" opacity="0.8"/>
+  <text x="1252" y="275" text-anchor="middle" font-size="10" fill="#fff">comments</text>
+
+  <rect x="795" y="293" width="175" height="30" rx="4" fill="#1b4332" stroke="#52b788" opacity="0.8"/>
+  <text x="882" y="313" text-anchor="middle" font-size="10" fill="#fff">likes</text>
+
+  <rect x="980" y="293" width="175" height="30" rx="4" fill="#1b4332" stroke="#52b788" opacity="0.8"/>
+  <text x="1067" y="313" text-anchor="middle" font-size="10" fill="#fff">retapes</text>
+
+  <rect x="1165" y="293" width="175" height="30" rx="4" fill="#1b4332" stroke="#52b788" opacity="0.8"/>
+  <text x="1252" y="313" text-anchor="middle" font-size="10" fill="#fff">follows</text>
+
+  <rect x="980" y="331" width="175" height="30" rx="4" fill="#1b4332" stroke="#52b788" opacity="0.8"/>
+  <text x="1067" y="351" text-anchor="middle" font-size="10" fill="#fff">notifications</text>
+
+  <!-- ===================== Models ===================== -->
+  <rect x="770" y="410" width="590" height="170" rx="16" fill="none" stroke="#52b788" stroke-width="2" stroke-dasharray="6,3" opacity="0.5"/>
+  <text x="1065" y="435" text-anchor="middle" font-size="14" font-weight="bold" fill="#52b788">MODELS</text>
+
+  <rect x="795" y="455" width="170" height="40" rx="8" fill="url(#model)" stroke="#52b788" filter="url(#shadow)"/>
+  <text x="880" y="475" text-anchor="middle" font-size="11" font-weight="bold" fill="#fff">Post</text>
+  <text x="880" y="488" text-anchor="middle" font-size="9" fill="#ccc">fromMap · toMap</text>
+
+  <rect x="980" y="455" width="170" height="40" rx="8" fill="url(#model)" stroke="#52b788" filter="url(#shadow)"/>
+  <text x="1065" y="475" text-anchor="middle" font-size="11" font-weight="bold" fill="#fff">AppUser</text>
+  <text x="1065" y="488" text-anchor="middle" font-size="9" fill="#ccc">fromSupabase · copyWith</text>
+
+  <rect x="1165" y="455" width="170" height="40" rx="8" fill="url(#model)" stroke="#52b788" filter="url(#shadow)"/>
+  <text x="1250" y="475" text-anchor="middle" font-size="11" font-weight="bold" fill="#fff">Comment</text>
+  <text x="1250" y="488" text-anchor="middle" font-size="9" fill="#ccc">fromMap · toMap</text>
+
+  <rect x="795" y="510" width="170" height="40" rx="8" fill="url(#model)" stroke="#52b788" filter="url(#shadow)"/>
+  <text x="880" y="530" text-anchor="middle" font-size="11" font-weight="bold" fill="#fff">AppNotification</text>
+  <text x="880" y="543" text-anchor="middle" font-size="9" fill="#ccc">fromMap · toMap</text>
+
+  <rect x="980" y="510" width="170" height="40" rx="8" fill="url(#model)" stroke="#52b788" filter="url(#shadow)"/>
+  <text x="1065" y="530" text-anchor="middle" font-size="11" font-weight="bold" fill="#fff">Follow</text>
+  <text x="1065" y="543" text-anchor="middle" font-size="9" fill="#ccc">fromMap</text>
+
+  <!-- ===================== FLOW ANNOTATIONS ===================== -->
+  <rect x="770" y="610" width="590" height="180" rx="16" fill="none" stroke="#e94560" stroke-width="1" stroke-dasharray="4,4" opacity="0.3"/>
+  <text x="1065" y="635" text-anchor="middle" font-size="12" font-weight="bold" fill="#e94560" opacity="0.6">KEY DATA FLOWS</text>
+
+  <text x="795" y="665" font-size="11" fill="#ccc">1. Record → AudioRecorderService → AudioStorageService → PostService → DB</text>
+  <text x="795" y="685" font-size="11" fill="#ccc">2. FeedScreen → FollowService → PostService → Like/Repost checks → AnalogPostCard</text>
+  <text x="795" y="705" font-size="11" fill="#ccc">3. Like → AnalogPostCard → PostService.toggleLike() → likes table + notification</text>
+  <text x="795" y="725" font-size="11" fill="#ccc">4. Comment → CommentService.addComment() → comments table + comment_count sync + notification</text>
+  <text x="795" y="745" font-size="11" fill="#ccc">5. Theme → SettingsScreen → AppThemeProvider → ThemeColorsProvider → all widgets</text>
+  <text x="795" y="765" font-size="11" fill="#ccc">6. Search → DiscoverScreen → AuthProvider.searchUsers() → ilike query on users</text>
+
+  <!-- ===================== LEGEND ===================== -->
+  <rect x="30" y="1380" width="1340" height="100" rx="12" fill="#1a1a2e" stroke="#333" opacity="0.8"/>
+  <text x="700" y="1410" text-anchor="middle" font-size="13" font-weight="bold" fill="#fff">LEGEND</text>
+  <rect x="70" y="1425" width="20" height="14" rx="3" fill="url(#screen)" stroke="#e94560"/>
+  <text x="100" y="1437" font-size="11" fill="#ccc">Screen</text>
+  <rect x="180" y="1425" width="20" height="14" rx="3" fill="url(#widget)" stroke="#0f3460"/>
+  <text x="210" y="1437" font-size="11" fill="#ccc">Widget</text>
+  <rect x="290" y="1425" width="20" height="14" rx="3" fill="url(#provider)" stroke="#c084fc"/>
+  <text x="320" y="1437" font-size="11" fill="#ccc">Provider</text>
+  <rect x="410" y="1425" width="20" height="14" rx="3" fill="url(#service)" stroke="#e94560"/>
+  <text x="440" y="1437" font-size="11" fill="#ccc">Service</text>
+  <rect x="530" y="1425" width="20" height="14" rx="3" fill="url(#data)" stroke="#52b788"/>
+  <text x="560" y="1437" font-size="11" fill="#ccc">Backend</text>
+  <rect x="660" y="1425" width="20" height="14" rx="3" fill="url(#model)" stroke="#52b788"/>
+  <text x="690" y="1437" font-size="11" fill="#ccc">Model</text>
+</svg>

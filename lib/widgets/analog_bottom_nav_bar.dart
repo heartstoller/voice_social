@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../services/haptic_provider.dart';
 import '../theme/app_theme_provider.dart';
 import '../screens/settings_screen.dart';
 
@@ -66,7 +68,7 @@ class _AnalogBottomNavBarState extends State<AnalogBottomNavBar> {
                     ),
                     Expanded(
                       child: _NavIconButton(
-                        icon: Icons.search,
+                        icon: Icons.notifications_none,
                         isActive: widget.activeItem == AnalogNavItem.library,
                         onTap: () => _onTap(AnalogNavItem.library),
                         activeColor: colors.primary,
@@ -201,7 +203,10 @@ class _CenterActionButtonState extends State<_CenterActionButton>
   Widget build(BuildContext context) {
     final colors = _c(context);
     return GestureDetector(
-      onTapDown: (_) => setState(() => _isPressed = true),
+      onTapDown: (_) {
+        context.read<HapticProvider>().light();
+        setState(() => _isPressed = true);
+      },
       onTapUp: (_) {
         setState(() => _isPressed = false);
         widget.onTap();

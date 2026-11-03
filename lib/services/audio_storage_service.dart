@@ -8,10 +8,7 @@ class AudioStorageService {
   AudioStorageService({SupabaseClient? client})
     : _client = client ?? SupabaseConfig.client;
 
-  Future<UploadedAudio> uploadRecording({
-    required String localFilePath,
-    required int durationSeconds,
-  }) async {
+  Future<UploadedAudio> uploadRecording({required String localFilePath}) async {
     final user = _client.auth.currentUser;
     if (user == null) {
       throw StateError('You must be signed in to upload audio.');
@@ -28,7 +25,7 @@ class AudioStorageService {
 
     try {
       await _client.storage
-          .from('Recordings')
+          .from('recordings')
           .upload(
             storagePath,
             file,
@@ -36,27 +33,10 @@ class AudioStorageService {
           );
 
       final downloadUrl = _client.storage
-          .from('Recordings')
+          .from('recordings')
           .getPublicUrl(storagePath);
 
-      final response = await _client
-          .from('recordings')
-          .insert({
-            'user_id': user.id,
-            'storage_path': storagePath,
-            'download_url': downloadUrl,
-            'duration_seconds': durationSeconds,
-            'file_name': fileName,
-            'created_at': DateTime.now().toIso8601String(),
-          })
-          .select('id')
-          .single();
-
-      return UploadedAudio(
-        storagePath: storagePath,
-        downloadUrl: downloadUrl,
-        recordingId: response['id'],
-      );
+      return UploadedAudio(storagePath: storagePath, downloadUrl: downloadUrl);
     } catch (e) {
       throw StateError('Upload failed: $e');
     }
@@ -66,11 +46,6 @@ class AudioStorageService {
 class UploadedAudio {
   final String storagePath;
   final String downloadUrl;
-  final String? recordingId;
 
-  UploadedAudio({
-    required this.storagePath,
-    required this.downloadUrl,
-    this.recordingId,
-  });
+  UploadedAudio({required this.storagePath, required this.downloadUrl});
 }

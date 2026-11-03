@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../services/auth_provider.dart';
 import 'login_screen.dart';
 import 'signup_screen.dart';
+import 'profile_setup_screen.dart';
 import 'feed_screen.dart';
 import 'settings_screen.dart';
 
@@ -28,6 +29,10 @@ class _AuthWrapperState extends State<AuthWrapper> {
           return _buildLoadingScreen();
         }
 
+        if (auth.isAuthenticated && auth.needsProfileSetup) {
+          return const ProfileSetupScreen();
+        }
+
         if (auth.isAuthenticated) {
           return const FeedScreen();
         }
@@ -48,7 +53,7 @@ class _AuthWrapperState extends State<AuthWrapper> {
       },
     );
   }
-  
+
   Widget _buildLoadingScreen() {
     final colors = ThemeColorsProvider.of(context);
     return Scaffold(

@@ -16,17 +16,14 @@ class SignupScreen extends StatefulWidget {
 
 class _SignupScreenState extends State<SignupScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _displayNameController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
-  bool _acceptTerms = false;
 
   @override
   void dispose() {
-    _displayNameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
@@ -36,22 +33,11 @@ class _SignupScreenState extends State<SignupScreen> {
   ThemeColors get _colors => ThemeColorsProvider.of(context);
 
   Future<void> _handleSignup() async {
-    if (!_acceptTerms) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Please accept the Terms of Service'),
-          backgroundColor: _colors.error,
-        ),
-      );
-      return;
-    }
-
     if (_formKey.currentState?.validate() ?? false) {
       final auth = context.read<AuthProvider>();
       final success = await auth.signUp(
         email: _emailController.text.trim(),
         password: _passwordController.text,
-        displayName: _displayNameController.text.trim(),
       );
       if (!success && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -69,22 +55,25 @@ class _SignupScreenState extends State<SignupScreen> {
     return Scaffold(
       backgroundColor: _colors.surface,
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const SizedBox(height: 40),
-              _buildHeader(),
-              const SizedBox(height: 32),
-              _buildForm(),
-              const SizedBox(height: 16),
-              _buildTermsCheckbox(),
-              const SizedBox(height: 24),
-              _buildSignupButton(),
-              const SizedBox(height: 32),
-              _buildLoginLink(),
-            ],
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const SizedBox(height: 24),
+                  _buildHeader(),
+                  const SizedBox(height: 32),
+                  _buildForm(),
+                  const SizedBox(height: 24),
+                  _buildSignupButton(),
+                  const SizedBox(height: 24),
+                  _buildLoginLink(),
+                ],
+              ),
+            ),
           ),
         ),
       ),
@@ -107,6 +96,7 @@ class _SignupScreenState extends State<SignupScreen> {
         const SizedBox(height: 24),
         Text(
           'CREATE ACCOUNT',
+          textAlign: TextAlign.center,
           style: GoogleFonts.spaceGrotesk(
             fontSize: 24,
             fontWeight: FontWeight.bold,
@@ -116,7 +106,8 @@ class _SignupScreenState extends State<SignupScreen> {
         ),
         const SizedBox(height: 8),
         Text(
-          'Join the analog community',
+          'Create your account first, then finish your profile',
+          textAlign: TextAlign.center,
           style: GoogleFonts.inter(
             fontSize: 14,
             color: _colors.onSurfaceVariant,
@@ -131,22 +122,6 @@ class _SignupScreenState extends State<SignupScreen> {
       key: _formKey,
       child: Column(
         children: [
-          _buildTextField(
-            controller: _displayNameController,
-            label: 'Display Name',
-            hint: 'Your unique username',
-            prefixIcon: Icons.person_outline,
-            validator: (value) {
-              if (value == null || value.isEmpty) {
-                return 'Please enter a display name';
-              }
-              if (value.length < 3) {
-                return 'Display name must be at least 3 characters';
-              }
-              return null;
-            },
-          ),
-          const SizedBox(height: 16),
           _buildTextField(
             controller: _emailController,
             label: 'Email',
@@ -286,38 +261,6 @@ class _SignupScreenState extends State<SignupScreen> {
     );
   }
 
-  Widget _buildTermsCheckbox() {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Checkbox(
-          value: _acceptTerms,
-          onChanged: (value) {
-            setState(() => _acceptTerms = value ?? false);
-          },
-          activeColor: _colors.primary,
-        ),
-        Expanded(
-          child: Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: GestureDetector(
-              onTap: () {
-                setState(() => _acceptTerms = !_acceptTerms);
-              },
-              child: Text(
-                'I agree to the Terms of Service and Privacy Policy',
-                style: GoogleFonts.inter(
-                  fontSize: 12,
-                  color: _colors.onSurfaceVariant,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
   Widget _buildSignupButton() {
     return Consumer<AuthProvider>(
       builder: (context, auth, child) {
@@ -342,7 +285,7 @@ class _SignupScreenState extends State<SignupScreen> {
                     ),
                   )
                 : Text(
-                    'CREATE ACCOUNT',
+                    'CONTINUE',
                     style: GoogleFonts.spaceGrotesk(
                       fontSize: 14,
                       fontWeight: FontWeight.bold,
@@ -354,7 +297,7 @@ class _SignupScreenState extends State<SignupScreen> {
       },
     );
   }
-  
+
   Widget _buildLoginLink() {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,

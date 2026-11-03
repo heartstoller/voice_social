@@ -1,0 +1,75 @@
+graph TB
+    subgraph "Presentation Layer (Screens)"
+        AW[AuthWrapper]
+        LS[LoginScreen]
+        SS[SignupScreen]
+        PSS[ProfileSetupScreen]
+        FS[FeedScreen]
+        RS[RecordScreen]
+        DS[DiscoverScreen]
+        AS[AlertsScreen]
+        PS[ProfileScreen]
+        CS[CommentScreen]
+        Settings[SettingsScreen]
+    end
+
+    subgraph "Widget Layer"
+        APC[AnalogPostCard]
+        ABNB[AnalogBottomNavBar]
+        ATAB[AnalogTopAppBar]
+        WV[WaveformVisualizer]
+        VPC[VoicePostCard]
+    end
+
+    subgraph "State Management"
+        AP[AuthProvider]
+        TP[AppThemeProvider]
+        HP[HapticProvider]
+    end
+
+    subgraph "Service Layer"
+        PostS[PostService]
+        CommentS[CommentService]
+        FollowS[FollowService]
+        NotifS[NotificationService]
+        AudioRec[AudioRecorderService]
+        AudioStor[AudioStorageService]
+    end
+
+    subgraph "Data Layer"
+        SC[SupabaseClient]
+        Auth[Auth]
+        DB[PostgreSQL]
+        Storage[Storage Buckets]
+        RT[Realtime]
+    end
+
+    subgraph "Models"
+        MPost[(Post)]
+        MUser[(AppUser)]
+        MComment[(Comment)]
+        MNotif[(AppNotification)]
+        MFollow[(Follow)]
+    end
+
+    AW --> LS & SS & PSS & FS
+    LS & SS --> AP
+    PSS --> AP
+    FS --> ABNB & ATAB
+    FS --> RS & DS & AS & PS & CS
+    FS --> PostS & FollowS & AP & HP
+    RS --> AudioRec & AudioStor & PostS & AP & HP
+    DS --> PostS & FollowS & AP
+    AS --> NotifS & FollowS & AP
+    PS --> PostS & FollowS & AP
+    CS --> CommentS & AudioRec & AudioStor & AP
+    Settings --> AP & TP & HP
+    FS --> APC
+    ABNB --> HP
+    PostS --> SC
+    CommentS --> SC
+    FollowS --> SC
+    NotifS --> SC
+    AudioStor --> SC
+    AP --> SC
+    SC --> Auth & DB & Storage & RT

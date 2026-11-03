@@ -1,14 +1,25 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
+import 'package:audioplayers/audioplayers.dart';
+import '../models/post.dart';
+import '../models/user.dart';
+import '../services/auth_provider.dart';
+import '../services/follow_service.dart';
+import '../services/post_service.dart';
+import '../supabase/supabase_config.dart';
 import '../theme/app_theme_provider.dart';
 import '../screens/settings_screen.dart';
-import '../widgets/waveform_visualizer.dart';
+import '../widgets/analog_post_card.dart';
+import '../screens/comment_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
-  final String? username;
   final VoidCallback? onBack;
+  final String? targetUserId;
 
-  const ProfileScreen({super.key, this.username, this.onBack});
+  const ProfileScreen({super.key, this.onBack, this.targetUserId});
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -17,18 +28,126 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
-  final bool _isOwnProfile = true;
+  bool get _isOwnProfile => widget.targetUserId == null;
+  final FollowService _followService = FollowService();
+  final PostService _postService = PostService();
+  AppUser? _viewUser;
   bool _isFollowing = false;
+  bool _isLoadingUser = false;
+  List<Post> _userPosts = [];
+  bool _isLoadingPosts = true;
+
+  final AudioPlayer _player = AudioPlayer();
+  String? _playingPostId;
+  final ValueNotifier<double> _playProgressNotifier = ValueNotifier(0.0);
+  Duration? _playerDuration;
+  DateTime _lastPositionUpdate = DateTime.now();
+  Set<String> _likedPostIds = {};
+  Set<String> _repostedPostIds = {};
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 3, vsync: this);
+    if (!_isOwnProfile) {
+      _loadTargetUser();
+    } else {
+      context.read<AuthProvider>().refreshUser();
+    }
+    _loadUserPosts();
+    _initPlayer();
+  }
+
+  void _initPlayer() {
+    _player.onDurationChanged.listen((duration) {
+      _playerDuration = duration;
+    });
+    _player.onPositionChanged.listen((position) {
+      final now = DateTime.now();
+      if (now.difference(_lastPositionUpdate).inMilliseconds < 120) return;
+      _lastPositionUpdate = now;
+      final duration = _playerDuration;
+      if (duration != null && duration > Duration.zero) {
+        _playProgressNotifier.value =
+            position.inMilliseconds / duration.inMilliseconds;
+      }
+    });
+    _player.onPlayerComplete.listen((_) {
+      _playProgressNotifier.value = 0.0;
+      if (mounted) setState(() => _playingPostId = null);
+    });
+  }
+
+  Future<void> _loadTargetUser() async {
+    if (widget.targetUserId == null) return;
+    setState(() => _isLoadingUser = true);
+    try {
+      final client = SupabaseConfig.client;
+      final response = await client
+          .from('users')
+          .select()
+          .eq('id', widget.targetUserId!)
+          .maybeSingle();
+      if (response != null && mounted) {
+        _viewUser = AppUser.fromSupabase(response);
+        _loadFollowState();
+      }
+    } catch (_) {}
+    if (mounted) setState(() => _isLoadingUser = false);
+  }
+
+  Future<void> _toggleFollow() async {
+    final auth = context.read<AuthProvider>();
+    final currentId = auth.user?.id;
+    final targetId = widget.targetUserId;
+    if (currentId == null || targetId == null) return;
+
+    setState(() => _isFollowing = !_isFollowing);
+    try {
+      if (_isFollowing) {
+        await _followService.follow(currentId, targetId);
+      } else {
+        await _followService.unfollow(currentId, targetId);
+      }
+      auth.refreshUser();
+    } catch (_) {
+      setState(() => _isFollowing = !_isFollowing);
+    }
+  }
+
+  Future<void> _loadFollowState() async {
+    final auth = context.read<AuthProvider>();
+    final currentId = auth.user?.id;
+    if (currentId == null || widget.targetUserId == null) return;
+    try {
+      final following = await _followService.isFollowing(
+        currentId,
+        widget.targetUserId!,
+      );
+      if (mounted) setState(() => _isFollowing = following);
+    } catch (_) {}
+  }
+
+  Future<void> _loadUserPosts() async {
+    final auth = context.read<AuthProvider>();
+    final userId = widget.targetUserId ?? auth.user?.id;
+    if (userId == null) return;
+    try {
+      final posts = await _postService.getUserPosts(userId);
+      if (mounted)
+        setState(() {
+          _userPosts = posts;
+          _isLoadingPosts = false;
+        });
+    } catch (_) {
+      if (mounted) setState(() => _isLoadingPosts = false);
+    }
   }
 
   @override
   void dispose() {
     _tabController.dispose();
+    _player.dispose();
     super.dispose();
   }
 
@@ -37,15 +156,17 @@ class _ProfileScreenState extends State<ProfileScreen>
   @override
   Widget build(BuildContext context) {
     final colors = _c(context);
+    context.watch<AuthProvider>();
     return Scaffold(
       backgroundColor: colors.surface,
       body: NestedScrollView(
+        key: ValueKey('profile_${_displayUser?.id}_${_displayUser?.photoUrl}'),
         headerSliverBuilder: (context, innerBoxIsScrolled) => [
           SliverAppBar(
             backgroundColor: colors.surface,
             elevation: 0,
             pinned: true,
-            expandedHeight: 280,
+            expandedHeight: 340,
             leading: IconButton(
               icon: Icon(Icons.arrow_back, color: colors.onSurface),
               onPressed: () {
@@ -67,9 +188,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                         _isFollowing ? Icons.person_remove : Icons.person_add,
                         color: colors.primary,
                       ),
-                      onPressed: () {
-                        setState(() => _isFollowing = !_isFollowing);
-                      },
+                      onPressed: _toggleFollow,
                     ),
                     IconButton(
                       icon: Icon(Icons.more_vert, color: colors.onSurface),
@@ -100,7 +219,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                   letterSpacing: 0.5,
                 ),
                 tabs: const [
-                  Tab(text: 'TAPES'),
+                  Tab(text: 'POSTS'),
                   Tab(text: 'LIKES'),
                   Tab(text: 'ABOUT'),
                 ],
@@ -111,7 +230,7 @@ class _ProfileScreenState extends State<ProfileScreen>
         ],
         body: TabBarView(
           controller: _tabController,
-          children: [_buildTapesTab(), _buildLikesTab(), _buildAboutTab()],
+          children: [_buildPostsTab(), _buildLikesTab(), _buildAboutTab()],
         ),
       ),
     );
@@ -119,6 +238,14 @@ class _ProfileScreenState extends State<ProfileScreen>
 
   Widget _buildProfileHeader() {
     final colors = _c(context);
+    if (!_isOwnProfile && _isLoadingUser) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.only(top: 80),
+          child: CircularProgressIndicator(color: colors.primary),
+        ),
+      );
+    }
     return Container(
       decoration: BoxDecoration(
         gradient: LinearGradient(
@@ -131,7 +258,7 @@ class _ProfileScreenState extends State<ProfileScreen>
         bottom: false,
         child: Column(
           children: [
-            const SizedBox(height: 8),
+            const SizedBox(height: 24),
             _buildAvatarSection(),
             const SizedBox(height: 8),
             _buildProfileInfo(),
@@ -147,8 +274,11 @@ class _ProfileScreenState extends State<ProfileScreen>
     );
   }
 
+  AppUser? get _displayUser => _viewUser ?? context.read<AuthProvider>().user;
+
   Widget _buildAvatarSection() {
     final colors = _c(context);
+    final user = _displayUser;
     return Stack(
       children: [
         Container(
@@ -167,10 +297,12 @@ class _ProfileScreenState extends State<ProfileScreen>
             ],
           ),
           child: ClipOval(
-            child: Container(
-              color: colors.surfaceContainerHighest,
-              child: Icon(Icons.person, color: colors.primary, size: 36),
-            ),
+            child: user?.photoUrl != null
+                ? Image.network(user!.photoUrl!, fit: BoxFit.cover)
+                : Container(
+                    color: colors.surfaceContainerHighest,
+                    child: Icon(Icons.person, color: colors.primary, size: 36),
+                  ),
           ),
         ),
         if (_isOwnProfile)
@@ -198,78 +330,42 @@ class _ProfileScreenState extends State<ProfileScreen>
 
   Widget _buildProfileInfo() {
     final colors = _c(context);
+    final user = _displayUser;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
-                'Analog_Dreamer',
-                style: GoogleFonts.spaceGrotesk(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                  color: colors.onSurface,
-                ),
-              ),
-              const SizedBox(width: 6),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                decoration: BoxDecoration(
-                  color: colors.tertiary.withAlpha(26),
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: colors.tertiary.withAlpha(77)),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.verified, color: colors.tertiary, size: 10),
-                    const SizedBox(width: 2),
-                    Text(
-                      'VERIFIED',
-                      style: GoogleFonts.spaceGrotesk(
-                        fontSize: 7,
-                        fontWeight: FontWeight.bold,
-                        color: colors.tertiary,
-                        letterSpacing: 0.5,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+          Text(
+            user?.displayName ?? 'User',
+            style: GoogleFonts.spaceGrotesk(
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+              color: colors.onSurface,
+            ),
           ),
           const SizedBox(height: 2),
           Text(
-            '@tape_hiss',
+            '@${user?.username ?? 'username'}',
             style: GoogleFonts.spaceGrotesk(
               fontSize: 12,
               color: colors.secondary.withAlpha(179),
               letterSpacing: 0.5,
             ),
           ),
-          const SizedBox(height: 8),
-          Text(
-            'Chasing the warmth of analog. Vintage gear enthusiast. Audio engineer by day, tape collector by night.',
-            textAlign: TextAlign.center,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.inter(
-              fontSize: 12,
-              color: colors.onSurfaceVariant,
-              height: 1.4,
+          if ((user?.bio ?? '').isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              user!.bio!,
+              textAlign: TextAlign.center,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.inter(
+                fontSize: 12,
+                color: colors.onSurfaceVariant,
+                height: 1.4,
+              ),
             ),
-          ),
-          const SizedBox(height: 8),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              _InfoChip(icon: Icons.location_on, text: 'Portland, OR'),
-              const SizedBox(width: 8),
-              _InfoChip(icon: Icons.link, text: 'analogdreamer.io'),
-            ],
-          ),
+          ],
         ],
       ),
     );
@@ -277,6 +373,7 @@ class _ProfileScreenState extends State<ProfileScreen>
 
   Widget _buildStatsRow() {
     final colors = _c(context);
+    final user = _displayUser;
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
       padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
@@ -288,13 +385,16 @@ class _ProfileScreenState extends State<ProfileScreen>
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
-          _StatColumn(value: '247', label: 'TAPES'),
+          _StatColumn(value: '${user?.postCount ?? 0}', label: 'POSTS'),
           _buildStatDivider(),
-          _StatColumn(value: '12.4K', label: 'PLAYS'),
+          _StatColumn(
+            value: '${user?.followingCount ?? 0}',
+            label: 'FOLLOWING',
+          ),
           _buildStatDivider(),
-          _StatColumn(value: '8.2K', label: 'LIKES'),
+          _StatColumn(value: '${user?.followerCount ?? 0}', label: 'FOLLOWERS'),
           _buildStatDivider(),
-          _StatColumn(value: '1.5K', label: 'FOLLOWERS'),
+          _StatColumn(value: '0', label: 'LIKES'),
         ],
       ),
     );
@@ -313,198 +413,215 @@ class _ProfileScreenState extends State<ProfileScreen>
     final colors = _c(context);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24),
-      child: Row(
-        children: [
-          Expanded(
-            child: ElevatedButton(
-              onPressed: () {
-                setState(() => _isFollowing = !_isFollowing);
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: _isFollowing
-                    ? colors.surfaceContainerHighest
-                    : colors.primaryContainer,
-                foregroundColor: _isFollowing
-                    ? colors.onSurface
-                    : colors.onPrimaryContainer,
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-              ),
-              child: Text(
-                _isFollowing ? 'Following' : 'Follow',
-                style: GoogleFonts.spaceGrotesk(
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 1,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Container(
-            decoration: BoxDecoration(
-              color: colors.surfaceContainerHighest,
+      child: SizedBox(
+        width: double.infinity,
+        child: ElevatedButton(
+          onPressed: _toggleFollow,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: _isFollowing
+                ? colors.surfaceContainerHighest
+                : colors.primaryContainer,
+            foregroundColor: _isFollowing
+                ? colors.onSurface
+                : colors.onPrimaryContainer,
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: colors.outlineVariant.withAlpha(51)),
-            ),
-            child: IconButton(
-              icon: Icon(Icons.message, color: colors.onSurface),
-              onPressed: () {},
             ),
           ),
-        ],
+          child: Text(
+            _isFollowing ? 'Following' : 'Follow',
+            style: GoogleFonts.spaceGrotesk(
+              fontWeight: FontWeight.bold,
+              letterSpacing: 1,
+            ),
+          ),
+        ),
       ),
     );
   }
 
-  Widget _buildTapesTab() {
+  void _togglePlayback(Post post) async {
+    if (_playingPostId == post.id) {
+      await _player.stop();
+      _playProgressNotifier.value = 0.0;
+      setState(() => _playingPostId = null);
+      return;
+    }
+    await _player.stop();
+    _playProgressNotifier.value = 0.0;
+    setState(() => _playingPostId = post.id);
+    await _player.play(UrlSource(post.downloadUrl));
+  }
+
+  Future<void> _toggleLike(Post post) async {
+    final auth = context.read<AuthProvider>();
+    final userId = auth.user?.id;
+    if (userId == null) return;
+    try {
+      await _postService.toggleLike(post.id, userId);
+      final isLiked = await _postService.isLiked(post.id, userId);
+      setState(() {
+        if (isLiked) {
+          _likedPostIds.add(post.id);
+        } else {
+          _likedPostIds.remove(post.id);
+        }
+      });
+    } catch (_) {}
+  }
+
+  Future<void> _toggleRepost(Post post) async {
+    final auth = context.read<AuthProvider>();
+    final userId = auth.user?.id;
+    if (userId == null) return;
+    try {
+      await _postService.toggleRepost(post.id, userId);
+      final isReposted = await _postService.isReposted(post.id, userId);
+      setState(() {
+        if (isReposted) {
+          _repostedPostIds.add(post.id);
+        } else {
+          _repostedPostIds.remove(post.id);
+        }
+      });
+    } catch (_) {}
+  }
+
+  Widget _buildPostsTab() {
+    if (_isLoadingPosts) {
+      return Center(
+        child: CircularProgressIndicator(
+          color: ThemeColorsProvider.of(context).primary,
+        ),
+      );
+    }
+    if (_userPosts.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Text(
+            'No posts yet. Create your first post!',
+            style: GoogleFonts.inter(
+              fontSize: 13,
+              color: ThemeColorsProvider.of(context).onSurfaceVariant,
+            ),
+          ),
+        ),
+      );
+    }
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
-      children: [
-        _TapeCard(
-          title: 'Morning Tube Warmup',
-          time: '2h ago',
-          plays: '1.2K',
-          waveform: [0.5, 0.7, 0.9, 0.8, 0.6, 0.4, 0.5, 0.7, 0.9, 0.8],
-          likes: 89,
-          comments: 12,
-          retapes: 5,
-        ),
-        _TapeCard(
-          title: 'Late Night Synth Jam',
-          time: '1d ago',
-          plays: '3.4K',
-          waveform: [0.3, 0.5, 0.7, 0.9, 1.0, 0.8, 0.6, 0.4, 0.5, 0.7],
-          likes: 234,
-          comments: 45,
-          retapes: 28,
-        ),
-        _TapeCard(
-          title: 'Vintage Marantz Demo',
-          time: '3d ago',
-          plays: '8.9K',
-          waveform: [0.4, 0.6, 0.8, 0.9, 1.0, 0.9, 0.8, 0.7, 0.5, 0.6],
-          likes: 567,
-          comments: 89,
-          retapes: 102,
-        ),
-      ],
+      children: _userPosts.map((post) {
+        final rng = Random(post.id.hashCode);
+        final waveform = List.generate(26, (_) => 0.1 + rng.nextDouble() * 0.9);
+        final diff = DateTime.now().difference(post.createdAt);
+        String timeAgo;
+        if (diff.inMinutes < 1)
+          timeAgo = 'now';
+        else if (diff.inMinutes < 60)
+          timeAgo = '${diff.inMinutes}m ago';
+        else if (diff.inHours < 24)
+          timeAgo = '${diff.inHours}h ago';
+        else
+          timeAgo = '${diff.inDays}d ago';
+
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: AnalogPostCard(
+            username: '@${post.userUsername ?? 'unknown'}',
+            handle: post.userUsername ?? 'unknown',
+            timeAgo: timeAgo,
+            photoUrl: post.userPhotoUrl,
+            content: post.caption,
+            waveformAmplitudes: waveform,
+            visualizerLabel: '${post.durationSeconds}s',
+            duration: post.durationSeconds,
+            commentCount: post.commentCount,
+            repostCount: post.repostCount,
+            likeCount: post.likeCount,
+            isLiked: _likedPostIds.contains(post.id),
+            isReposted: _repostedPostIds.contains(post.id),
+            showFollow: false,
+            isPlaying: _playingPostId == post.id,
+            playProgressNotifier: _playingPostId == post.id
+                ? _playProgressNotifier
+                : null,
+            onPlayTap: () => _togglePlayback(post),
+            onCommentTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) =>
+                      CommentScreen(postId: post.id, postUserId: post.userId),
+                ),
+              );
+            },
+            onRepostTap: () => _toggleRepost(post),
+            onLikeTap: () => _toggleLike(post),
+            onProfileTap: () {},
+          ),
+        );
+      }).toList(),
     );
   }
 
   Widget _buildLikesTab() {
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
-      children: [
-        _TapeCard(
-          title: 'The Warmth of Analog',
-          time: '5h ago',
-          plays: '2.4K',
-          waveform: [0.2, 0.4, 0.6, 0.8, 1.0, 0.8, 0.6, 0.4, 0.2, 0.3],
-          likes: 892,
-          comments: 124,
-          retapes: 156,
-          isLiked: true,
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Text(
+          'No liked posts yet',
+          style: GoogleFonts.inter(
+            fontSize: 13,
+            color: ThemeColorsProvider.of(context).onSurfaceVariant,
+          ),
         ),
-        _TapeCard(
-          title: 'Cassette Hiss Appreciation',
-          time: '1d ago',
-          plays: '1.8K',
-          waveform: [0.3, 0.5, 0.4, 0.6, 0.8, 0.7, 0.5, 0.6, 0.9, 0.8],
-          likes: 445,
-          comments: 67,
-          retapes: 89,
-          isLiked: true,
-        ),
-      ],
+      ),
     );
   }
 
   Widget _buildAboutTab() {
+    final user = _displayUser;
+    final joined = user?.createdAt != null
+        ? _formatMonthYear(user!.createdAt)
+        : 'Unknown';
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _AboutSection(
-            title: 'BIO',
-            content:
-                'Audio engineer & vintage gear collector. I believe in the warmth of analog and the soul of tape.',
-          ),
-          const SizedBox(height: 16),
-          _AboutSection(
-            title: 'GEAR',
-            content:
-                '• Studer A80 Reel-to-Reel\n• Nakamichi Dragon\n• Marantz 2270\n• Technics SL-1200G\n• Apollo Twin X Interface',
-          ),
-          const SizedBox(height: 16),
-          _AboutSection(
-            title: 'FAVORITE ARTISTS',
-            content:
-                'Pink Floyd, Led Zeppelin, Steely Dan, Tame Impala, Khruangbin',
-          ),
-          const SizedBox(height: 16),
-          _AboutSection(title: 'JOINED', content: 'March 2024'),
-          const SizedBox(height: 24),
-          _buildFollowersSection(),
+          if (_isOwnProfile || (user?.bio ?? '').isNotEmpty)
+            _AboutSection(title: 'BIO', content: user?.bio ?? 'No bio yet.'),
+          if (!_isOwnProfile) ...[
+            const SizedBox(height: 16),
+            _AboutSection(title: 'JOINED', content: joined),
+          ],
+          if (_isOwnProfile) ...[
+            const SizedBox(height: 16),
+            _AboutSection(title: 'JOINED', content: joined),
+          ],
         ],
       ),
     );
   }
 
-  Widget _buildFollowersSection() {
-    final colors = _c(context);
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: colors.surfaceContainer,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'FOLLOWERS',
-                style: GoogleFonts.spaceGrotesk(
-                  fontSize: 10,
-                  fontWeight: FontWeight.bold,
-                  color: colors.secondary,
-                  letterSpacing: 1.5,
-                ),
-              ),
-              TextButton(
-                onPressed: () {},
-                child: Text(
-                  'See all',
-                  style: GoogleFonts.spaceGrotesk(
-                    fontSize: 11,
-                    color: colors.primary,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          SizedBox(
-            height: 80,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              children: [
-                _FollowerAvatar(name: 'Master_Control'),
-                _FollowerAvatar(name: 'Cassette_Kid'),
-                _FollowerAvatar(name: 'Vinyl_Junkie'),
-                _FollowerAvatar(name: 'Tube_Amplifier'),
-                _FollowerAvatar(name: 'Synth_Pioneer'),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
+  String _formatMonthYear(DateTime date) {
+    const months = [
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December',
+    ];
+    return '${months[date.month - 1]} ${date.year}';
   }
 }
 
@@ -535,32 +652,6 @@ class _SliverTabBarDelegate extends SliverPersistentHeaderDelegate {
   }
 }
 
-class _InfoChip extends StatelessWidget {
-  final IconData icon;
-  final String text;
-
-  const _InfoChip({required this.icon, required this.text});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = ThemeColorsProvider.of(context);
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 12, color: colors.secondary.withAlpha(153)),
-        const SizedBox(width: 4),
-        Text(
-          text,
-          style: GoogleFonts.inter(
-            fontSize: 11,
-            color: colors.secondary.withAlpha(179),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
 class _StatColumn extends StatelessWidget {
   final String value;
   final String label;
@@ -588,177 +679,6 @@ class _StatColumn extends StatelessWidget {
             letterSpacing: 1,
           ),
         ),
-      ],
-    );
-  }
-}
-
-class _TapeCard extends StatelessWidget {
-  final String title;
-  final String time;
-  final String plays;
-  final List<double> waveform;
-  final int likes;
-  final int comments;
-  final int retapes;
-  final bool isLiked;
-
-  const _TapeCard({
-    required this.title,
-    required this.time,
-    required this.plays,
-    required this.waveform,
-    required this.likes,
-    required this.comments,
-    required this.retapes,
-    this.isLiked = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = ThemeColorsProvider.of(context);
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: colors.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withAlpha(26),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: GoogleFonts.spaceGrotesk(
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
-                        color: colors.onSurface,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.access_time,
-                          size: 12,
-                          color: colors.secondary.withAlpha(153),
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          time,
-                          style: GoogleFonts.spaceGrotesk(
-                            fontSize: 11,
-                            color: colors.secondary.withAlpha(153),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Icon(
-                          Icons.play_circle_outline,
-                          size: 12,
-                          color: colors.secondary.withAlpha(153),
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          plays,
-                          style: GoogleFonts.spaceGrotesk(
-                            fontSize: 11,
-                            color: colors.secondary.withAlpha(153),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              IconButton(
-                icon: Icon(
-                  isLiked ? Icons.favorite : Icons.favorite_border,
-                  color: isLiked ? colors.primary : colors.onSurfaceVariant,
-                ),
-                onPressed: () {},
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          GestureDetector(
-            onTap: () {},
-            child: Container(
-              decoration: BoxDecoration(
-                color: colors.surfaceContainerLowest,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: WaveformVisualizer(
-                  amplitudes: waveform,
-                  compact: true,
-                  height: 40,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              _ActionRow(icon: Icons.chat_bubble_outline, count: comments),
-              const SizedBox(width: 16),
-              _ActionRow(icon: Icons.replay, count: retapes),
-              const SizedBox(width: 16),
-              _ActionRow(icon: Icons.share, count: 0, isShare: true),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ActionRow extends StatelessWidget {
-  final IconData icon;
-  final int count;
-  final bool isShare;
-
-  const _ActionRow({
-    required this.icon,
-    required this.count,
-    this.isShare = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = ThemeColorsProvider.of(context);
-    return Row(
-      children: [
-        Icon(
-          icon,
-          size: 16,
-          color: isShare
-              ? colors.secondary.withAlpha(153)
-              : colors.onSurfaceVariant,
-        ),
-        if (count > 0) ...[
-          const SizedBox(width: 4),
-          Text(
-            count.toString(),
-            style: GoogleFonts.spaceGrotesk(
-              fontSize: 12,
-              color: colors.onSurfaceVariant,
-            ),
-          ),
-        ],
       ],
     );
   }
@@ -799,56 +719,6 @@ class _AboutSection extends StatelessWidget {
               fontSize: 13,
               color: colors.onSurfaceVariant,
               height: 1.5,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _FollowerAvatar extends StatelessWidget {
-  final String name;
-
-  const _FollowerAvatar({required this.name});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = ThemeColorsProvider.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(right: 12),
-      child: Column(
-        children: [
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: colors.surfaceContainerLowest,
-              border: Border.all(color: colors.primary.withAlpha(77), width: 2),
-            ),
-            child: ClipOval(
-              child: Container(
-                color: colors.surfaceContainerHighest,
-                child: Icon(
-                  Icons.person,
-                  color: colors.onSurfaceVariant,
-                  size: 24,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 4),
-          SizedBox(
-            width: 56,
-            child: Text(
-              name,
-              style: GoogleFonts.spaceGrotesk(
-                fontSize: 9,
-                color: colors.onSurfaceVariant,
-              ),
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
             ),
           ),
         ],

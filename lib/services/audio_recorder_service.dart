@@ -53,7 +53,7 @@ class AudioRecorderService {
           await recordingsDir.create(recursive: true);
         }
 
-        final fileName = 'tape_${_uuid.v4()}.m4a';
+        final fileName = 'post_${_uuid.v4()}.m4a';
         _currentRecordingPath = '${recordingsDir.path}/$fileName';
 
         final config = RecordConfig(

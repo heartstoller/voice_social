@@ -57,22 +57,27 @@ class _LoginScreenState extends State<LoginScreen> {
     return Scaffold(
       backgroundColor: _colors.surface,
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const SizedBox(height: 60),
-              _buildHeader(),
-              const SizedBox(height: 48),
-              _buildForm(),
-              const SizedBox(height: 24),
-              _buildForgotPassword(),
-              const SizedBox(height: 32),
-              _buildLoginButton(),
-              const SizedBox(height: 32),
-              _buildSignUpLink(),
-            ],
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const SizedBox(height: 24),
+                  _buildHeader(),
+                  const SizedBox(height: 40),
+                  _buildForm(),
+                  const SizedBox(height: 24),
+                  _buildForgotPassword(),
+                  const SizedBox(height: 24),
+                  _buildLoginButton(),
+                  const SizedBox(height: 24),
+                  _buildSignUpLink(),
+                ],
+              ),
+            ),
           ),
         ),
       ),
@@ -94,7 +99,8 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
         const SizedBox(height: 24),
         Text(
-          'ANALOG SOUL',
+          'VOICE SOCIAL',
+          textAlign: TextAlign.center,
           style: GoogleFonts.spaceGrotesk(
             fontSize: 28,
             fontWeight: FontWeight.bold,
@@ -105,6 +111,7 @@ class _LoginScreenState extends State<LoginScreen> {
         const SizedBox(height: 8),
         Text(
           'Sign in to your account',
+          textAlign: TextAlign.center,
           style: GoogleFonts.inter(
             fontSize: 14,
             color: _colors.onSurfaceVariant,

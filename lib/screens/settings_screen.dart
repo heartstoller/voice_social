@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../services/auth_provider.dart';
+import '../services/haptic_provider.dart';
 import '../theme/app_theme_provider.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -29,16 +31,23 @@ class _SettingsScreenState extends State<SettingsScreen>
   bool _dataSaverMode = false;
   bool _highQualityUpload = true;
 
-  String _displayName = 'Analog_Dreamer';
-  String _username = 'tape_hiss';
-  String _bio = 'Chasing the warmth of analog. Vintage gear enthusiast.';
-  String _email = 'user@example.com';
+  String _displayName = '';
+  String _username = '';
+  String _bio = '';
+  String _email = '';
   String _phone = '+1 234 567 8900';
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 4, vsync: this);
+    final user = context.read<AuthProvider>().user;
+    if (user != null) {
+      _displayName = user.displayName;
+      _username = user.username;
+      _bio = user.bio ?? '';
+      _email = user.email;
+    }
   }
 
   @override
@@ -133,10 +142,83 @@ class _SettingsScreenState extends State<SettingsScreen>
     );
   }
 
+  Widget _buildProfilePictureSection() {
+    final colors = _colors;
+    final user = context.watch<AuthProvider>().user;
+    return Center(
+      child: GestureDetector(
+        onTap: _pickAndUploadProfilePhoto,
+        child: Stack(
+          children: [
+            Container(
+              width: 96,
+              height: 96,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: colors.surfaceContainerLowest,
+                border: Border.all(color: colors.primary, width: 2),
+              ),
+              child: ClipOval(
+                child: user?.photoUrl != null
+                    ? Image.network(user!.photoUrl!, fit: BoxFit.cover)
+                    : Icon(
+                        Icons.person,
+                        color: colors.onSurfaceVariant,
+                        size: 42,
+                      ),
+              ),
+            ),
+            Positioned(
+              right: 0,
+              bottom: 0,
+              child: Container(
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: colors.primary,
+                  border: Border.all(color: colors.surface, width: 2),
+                ),
+                child: Icon(
+                  Icons.camera_alt,
+                  color: colors.onPrimary,
+                  size: 16,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _pickAndUploadProfilePhoto() async {
+    final picker = ImagePicker();
+    final selected = await picker.pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 80,
+      maxWidth: 1200,
+    );
+    if (selected == null) return;
+
+    final auth = context.read<AuthProvider>();
+    final photoUrl = await auth.uploadProfilePhoto(selected.path);
+    if (photoUrl == null && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(auth.error ?? 'Failed to upload photo'),
+          backgroundColor: _colors.error,
+        ),
+      );
+    }
+  }
+
   Widget _buildAccountTab() {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        _buildProfilePictureSection(),
+        const SizedBox(height: 20),
         _SectionHeader(title: 'Profile Information'),
         _SettingsCard(
           children: [
@@ -252,6 +334,7 @@ class _SettingsScreenState extends State<SettingsScreen>
 
   Widget _buildAppearanceTab() {
     final themeProvider = context.watch<AppThemeProvider>();
+    final hapticProvider = context.watch<HapticProvider>();
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -296,6 +379,19 @@ class _SettingsScreenState extends State<SettingsScreen>
               subtitle: 'Display live badge on active recordings',
               value: _showLiveIndicator,
               onChanged: (value) => setState(() => _showLiveIndicator = value),
+            ),
+          ],
+        ),
+        const SizedBox(height: 24),
+        _SectionHeader(title: 'Feedback'),
+        _SettingsCard(
+          children: [
+            _SettingsSwitchTile(
+              icon: Icons.vibration,
+              title: 'Haptic Feedback',
+              subtitle: 'Vibrate on interactions',
+              value: hapticProvider.enabled,
+              onChanged: (value) => hapticProvider.setEnabled(value),
             ),
           ],
         ),
@@ -387,15 +483,15 @@ class _SettingsScreenState extends State<SettingsScreen>
               _SettingsSwitchTile(
                 icon: Icons.favorite,
                 title: 'Likes',
-                subtitle: 'When someone likes your tape',
+                subtitle: 'When someone likes your post',
                 value: true,
                 onChanged: (value) {},
               ),
               _buildDivider(),
               _SettingsSwitchTile(
                 icon: Icons.replay,
-                title: 'Re-tapes',
-                subtitle: 'When someone re-tapes your post',
+                title: 'Reposts',
+                subtitle: 'When someone reposts your post',
                 value: true,
                 onChanged: (value) {},
               ),
@@ -403,7 +499,7 @@ class _SettingsScreenState extends State<SettingsScreen>
               _SettingsSwitchTile(
                 icon: Icons.chat_bubble,
                 title: 'Comments',
-                subtitle: 'When someone replies to your tape',
+                subtitle: 'When someone replies to your post',
                 value: true,
                 onChanged: (value) {},
               ),
@@ -466,7 +562,7 @@ class _SettingsScreenState extends State<SettingsScreen>
             _SettingsSwitchTile(
               icon: Icons.lock,
               title: 'Private Account',
-              subtitle: 'Only approved followers can see your tapes',
+              subtitle: 'Only approved followers can see your posts',
               value: _privateAccount,
               onChanged: (value) => setState(() => _privateAccount = value),
             ),

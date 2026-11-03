@@ -2,6 +2,7 @@ class AppUser {
   final String id;
   final String email;
   final String displayName;
+  final String username;
   final String? photoUrl;
   final DateTime createdAt;
   final DateTime? lastLoginAt;
@@ -16,6 +17,7 @@ class AppUser {
     required this.id,
     required this.email,
     required this.displayName,
+    required this.username,
     this.photoUrl,
     required this.createdAt,
     this.lastLoginAt,
@@ -33,6 +35,7 @@ class AppUser {
       id: id,
       email: data['email'] ?? '',
       displayName: data['displayName'] ?? '',
+      username: data['username'] ?? '',
       photoUrl: data['photoUrl'],
       createdAt: data['createdAt'] != null
           ? DateTime.parse(data['createdAt'])
@@ -54,6 +57,7 @@ class AppUser {
       id: data['id'] ?? '',
       email: data['email'] ?? '',
       displayName: data['displayName'] ?? '',
+      username: data['username'] ?? '',
       photoUrl: data['photoUrl'],
       createdAt: data['createdAt'] != null
           ? DateTime.parse(data['createdAt'])
@@ -74,6 +78,7 @@ class AppUser {
     return {
       'email': email,
       'displayName': displayName,
+      'username': username,
       'photoUrl': photoUrl,
       'createdAt': createdAt.toIso8601String(),
       'lastLoginAt': lastLoginAt?.toIso8601String(),
@@ -91,6 +96,7 @@ class AppUser {
       'id': id,
       'email': email,
       'displayName': displayName,
+      'username': username,
       'photoUrl': photoUrl,
       'createdAt': createdAt.toIso8601String(),
       'lastLoginAt': lastLoginAt?.toIso8601String(),
@@ -98,8 +104,6 @@ class AppUser {
       'followerCount': followerCount,
       'followingCount': followingCount,
       'bio': bio,
-      'followers': followers,
-      'following': following,
     };
   }
 
@@ -107,6 +111,7 @@ class AppUser {
     String? id,
     String? email,
     String? displayName,
+    String? username,
     String? photoUrl,
     DateTime? createdAt,
     DateTime? lastLoginAt,
@@ -121,6 +126,7 @@ class AppUser {
       id: id ?? this.id,
       email: email ?? this.email,
       displayName: displayName ?? this.displayName,
+      username: username ?? this.username,
       photoUrl: photoUrl ?? this.photoUrl,
       createdAt: createdAt ?? this.createdAt,
       lastLoginAt: lastLoginAt ?? this.lastLoginAt,

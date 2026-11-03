@@ -2,9 +2,13 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:provider/provider.dart';
+import '../services/auth_provider.dart';
+import '../services/post_service.dart';
 import '../theme/app_theme_provider.dart';
 import '../services/audio_recorder_service.dart';
 import '../services/audio_storage_service.dart';
+import '../services/haptic_provider.dart';
 import 'settings_screen.dart';
 
 class RecordScreen extends StatefulWidget {
@@ -34,6 +38,7 @@ class _RecordScreenState extends State<RecordScreen>
   int _recordingSeconds = 0;
   Timer? _timer;
   String? _savedRecordingPath;
+  final TextEditingController _captionController = TextEditingController();
 
   late AnimationController _pulseController;
   late Animation<double> _pulseAnimation;
@@ -72,6 +77,7 @@ class _RecordScreenState extends State<RecordScreen>
     _pulseController.dispose();
     _waveController.dispose();
     _recorderService.dispose();
+    _captionController.dispose();
     super.dispose();
   }
 
@@ -189,7 +195,7 @@ class _RecordScreenState extends State<RecordScreen>
     return '${minutes.toString().padLeft(2, '0')}:${secs.toString().padLeft(2, '0')}';
   }
 
-  Future<void> _postTape() async {
+  Future<void> _submitPost() async {
     if (_isUploading) return;
 
     setState(() => _isUploading = true);
@@ -204,21 +210,29 @@ class _RecordScreenState extends State<RecordScreen>
         throw StateError('No recording available to upload.');
       }
 
-      final upload = await AudioStorageService().uploadRecording(
-        localFilePath: path,
+      final audioService = AudioStorageService();
+      final upload = await audioService.uploadRecording(localFilePath: path);
+
+      final auth = context.read<AuthProvider>();
+      final userId = auth.user?.id;
+      if (userId == null) {
+        throw StateError('User not authenticated.');
+      }
+
+      final postService = PostService();
+      await postService.createPost(
+        userId: userId,
+        storagePath: upload.storagePath,
+        downloadUrl: upload.downloadUrl,
         durationSeconds: _recordingSeconds,
+        caption: _captionController.text.trim().isEmpty
+            ? null
+            : _captionController.text.trim(),
       );
 
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Uploaded successfully: ${upload.storagePath}'),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-
       widget.onComplete?.call();
-      Navigator.of(context).pop(upload.downloadUrl);
+      Navigator.of(context).pop();
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -279,6 +293,10 @@ class _RecordScreenState extends State<RecordScreen>
                   const SizedBox(height: 24),
                   _buildRecordingSettings(),
                 ],
+                if (!_isRecording && _savedRecordingPath != null) ...[
+                  const SizedBox(height: 24),
+                  _buildCaptionInput(),
+                ],
                 const SizedBox(height: 32),
                 _buildPostButton(),
               ],
@@ -312,7 +330,7 @@ class _RecordScreenState extends State<RecordScreen>
           ),
           const SizedBox(height: 8),
           Text(
-            'To record voice tapes, we need access to your microphone.',
+            'To record voice posts, we need access to your microphone.',
             textAlign: TextAlign.center,
             style: GoogleFonts.workSans(
               fontSize: 13,
@@ -519,6 +537,50 @@ class _RecordScreenState extends State<RecordScreen>
     );
   }
 
+  Widget _buildCaptionInput() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'CAPTION (OPTIONAL)',
+          style: GoogleFonts.spaceGrotesk(
+            fontSize: 10,
+            fontWeight: FontWeight.bold,
+            color: _c.primary,
+            letterSpacing: 1,
+          ),
+        ),
+        const SizedBox(height: 8),
+        TextField(
+          controller: _captionController,
+          maxLines: 2,
+          maxLength: 150,
+          style: GoogleFonts.inter(color: _c.onSurface, fontSize: 14),
+          decoration: InputDecoration(
+            hintText: 'What\'s this post about?',
+            hintStyle: GoogleFonts.inter(
+              color: _c.onSurfaceVariant.withAlpha(128),
+            ),
+            filled: true,
+            fillColor: _c.surfaceContainerLowest,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: _c.outlineVariant),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: _c.outlineVariant),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: _c.primary, width: 2),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildRecordingSettings() {
     return Container(
       padding: const EdgeInsets.all(16),
@@ -569,7 +631,7 @@ class _RecordScreenState extends State<RecordScreen>
           width: double.infinity,
           height: 52,
           child: ElevatedButton(
-            onPressed: (canPost && !_isUploading) ? _postTape : null,
+            onPressed: (canPost && !_isUploading) ? _submitPost : null,
             style: ElevatedButton.styleFrom(
               backgroundColor: _c.primaryContainer,
               disabledBackgroundColor: _c.surfaceContainerHighest,
@@ -601,7 +663,7 @@ class _RecordScreenState extends State<RecordScreen>
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        'Post Tape',
+                        'Post',
                         style: GoogleFonts.spaceGrotesk(
                           fontSize: 14,
                           fontWeight: FontWeight.bold,
@@ -615,7 +677,7 @@ class _RecordScreenState extends State<RecordScreen>
         const SizedBox(height: 12),
         Text(
           canPost
-              ? 'Your tape will be visible to followers'
+              ? 'Your post will be visible to followers'
               : 'Record something to post',
           style: GoogleFonts.workSans(
             fontSize: 12,
@@ -687,7 +749,7 @@ class _RecordScreenState extends State<RecordScreen>
           ),
         ),
         content: Text(
-          'Microphone access is required to record voice tapes. Please enable it in your device settings.',
+          'Microphone access is required to record voice posts. Please enable it in your device settings.',
           style: GoogleFonts.workSans(color: _c.onSurfaceVariant),
         ),
         actions: [
@@ -755,7 +817,10 @@ class _MainRecordButtonState extends State<_MainRecordButton>
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTapDown: (_) => _controller.forward(),
+      onTapDown: (_) {
+        context.read<HapticProvider>().light();
+        _controller.forward();
+      },
       onTapUp: (_) {
         _controller.reverse();
         widget.onTap();

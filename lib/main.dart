@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'supabase/supabase_config.dart';
 import 'services/auth_provider.dart';
+import 'services/haptic_provider.dart';
 import 'theme/app_theme_provider.dart';
 import 'screens/auth_wrapper.dart';
 import 'screens/settings_screen.dart';
@@ -40,6 +41,7 @@ class VoiceSocialApp extends StatelessWidget {
           create: (_) => AppThemeProvider()..setTheme(AppThemeType.analog),
         ),
         ChangeNotifierProvider(create: (_) => AuthProvider()),
+        ChangeNotifierProvider(create: (_) => HapticProvider()),
       ],
       child: Consumer<AppThemeProvider>(
         builder: (context, themeProvider, child) {
@@ -47,7 +49,7 @@ class VoiceSocialApp extends StatelessWidget {
           return ThemeColorsProvider(
             colors: colors,
             child: MaterialApp(
-              title: 'ANALOG SOUL',
+              title: 'VOICE SOCIAL',
               debugShowCheckedModeBanner: false,
               theme: HifiThemeData.getTheme(themeProvider.currentTheme),
               home: const AuthWrapper(),

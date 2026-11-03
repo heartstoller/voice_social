@@ -14,7 +14,7 @@ class VoicePostCard extends StatefulWidget {
   final List<double> waveformAmplitudes;
   final VoicePostType type;
   final int commentCount;
-  final int retapeCount;
+  final int repostCount;
   final int likeCount;
   final bool isLive;
   final bool hasStats;
@@ -22,7 +22,7 @@ class VoicePostCard extends StatefulWidget {
   final String? statsLabel;
   final VoidCallback? onPlayTap;
   final VoidCallback? onCommentTap;
-  final VoidCallback? onRetapeTap;
+  final VoidCallback? onRepostTap;
   final VoidCallback? onLikeTap;
   final VoidCallback? onShareTap;
   final VoidCallback? onProfileTap;
@@ -37,7 +37,7 @@ class VoicePostCard extends StatefulWidget {
     required this.waveformAmplitudes,
     this.type = VoicePostType.standard,
     this.commentCount = 0,
-    this.retapeCount = 0,
+    this.repostCount = 0,
     this.likeCount = 0,
     this.isLive = false,
     this.hasStats = false,
@@ -45,7 +45,7 @@ class VoicePostCard extends StatefulWidget {
     this.statsLabel,
     this.onPlayTap,
     this.onCommentTap,
-    this.onRetapeTap,
+    this.onRepostTap,
     this.onLikeTap,
     this.onShareTap,
     this.onProfileTap,
@@ -61,7 +61,7 @@ class _VoicePostCardState extends State<VoicePostCard>
   late AnimationController _likeAnimController;
   late Animation<double> _likeAnimation;
   bool _isLiked = false;
-  bool _isRetaped = false;
+  bool _isReposted = false;
 
   ThemeColors get _c => ThemeColorsProvider.of(context);
 
@@ -91,9 +91,9 @@ class _VoicePostCardState extends State<VoicePostCard>
     widget.onLikeTap?.call();
   }
 
-  void _handleRetape() {
-    setState(() => _isRetaped = !_isRetaped);
-    widget.onRetapeTap?.call();
+  void _handleRepost() {
+    setState(() => _isReposted = !_isReposted);
+    widget.onRepostTap?.call();
   }
 
   @override
@@ -382,11 +382,11 @@ class _VoicePostCardState extends State<VoicePostCard>
             const SizedBox(width: 12),
             _ActionButton(
               icon: Icons.replay,
-              count: widget.retapeCount,
-              color: _isRetaped ? _c.tertiary : _c.primary,
-              countColor: _isRetaped ? _c.tertiary : _c.primary,
-              onTap: _handleRetape,
-              label: 'Re-Tape',
+              count: widget.repostCount,
+              color: _isReposted ? _c.tertiary : _c.primary,
+              countColor: _isReposted ? _c.tertiary : _c.primary,
+              onTap: _handleRepost,
+              label: 'Repost',
             ),
             const SizedBox(width: 12),
             _ActionButton(
@@ -506,16 +506,16 @@ class _ActionButton extends StatelessWidget {
 
 class CompactActionButtons extends StatelessWidget {
   final int replyCount;
-  final int retapeCount;
+  final int repostCount;
   final VoidCallback? onReplyTap;
-  final VoidCallback? onRetapeTap;
+  final VoidCallback? onRepostTap;
 
   const CompactActionButtons({
     super.key,
     this.replyCount = 0,
-    this.retapeCount = 0,
+    this.repostCount = 0,
     this.onReplyTap,
-    this.onRetapeTap,
+    this.onRepostTap,
   });
 
   @override
@@ -524,11 +524,7 @@ class CompactActionButtons extends StatelessWidget {
       children: [
         _CompactButton(label: 'Reply', count: replyCount, onTap: onReplyTap),
         const SizedBox(width: 8),
-        _CompactButton(
-          label: 'Re-Tape',
-          count: retapeCount,
-          onTap: onRetapeTap,
-        ),
+        _CompactButton(label: 'Repost', count: repostCount, onTap: onRepostTap),
       ],
     );
   }

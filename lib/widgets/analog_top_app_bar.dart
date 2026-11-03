@@ -35,7 +35,7 @@ class AnalogTopAppBar extends StatelessWidget implements PreferredSizeWidget {
                   ),
                   const SizedBox(width: 8),
                   Text(
-                    'ANALOG SOUL',
+                    'VOICE SOCIAL',
                     style: GoogleFonts.spaceGrotesk(
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
